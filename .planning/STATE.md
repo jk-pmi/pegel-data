@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: unknown
-last_updated: "2026-02-28T14:50:28.122Z"
+status: in_progress
+last_updated: "2026-02-28T17:22:00.000Z"
 progress:
-  total_phases: 1
+  total_phases: 4
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 12
+  completed_plans: 4
 ---
 
 # Project State
@@ -18,16 +18,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-02-28)
 
 **Core value:** Messy Excel files become queryable warehouse tables through a contract — first run uses AI, every subsequent run replays cached logic instantly.
-**Current focus:** Phase 1 - Foundation
+**Current focus:** Phase 2 - Pipeline
 
 ## Current Position
 
-Phase: 1 of 4 (Foundation) — COMPLETE
-Plan: 3 of 3 in current phase (completed: 01-01 Contract Engine, 01-02 Infrastructure Layer, 01-03 Parsing + pegel init)
-Status: Phase 1 complete — ready for Phase 2
-Last activity: 2026-02-28 — Plan 01-03 (Parsing Infrastructure and pegel init) complete
+Phase: 2 of 4 (Pipeline) — IN PROGRESS
+Plan: 1 of 4 in current phase (completed: 02-01 Coercion Layer and Recipe Engine)
+Status: Phase 2 plan 1 complete — ready for 02-02
+Last activity: 2026-02-28 — Plan 02-01 (Coercion Layer and Recipe Engine) complete
 
-Progress: [████░░░░░░] 25% (3/12 plans estimated across all phases)
+Progress: [████░░░░░░] 33% (4/12 plans estimated across all phases)
 
 ## Performance Metrics
 
@@ -41,10 +41,10 @@ Progress: [████░░░░░░] 25% (3/12 plans estimated across all 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 3 completed | ~35 min | ~12 min |
-| - | - | - | - |
+| 02-pipeline | 1 completed | ~4 min | ~4 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (5 min), 01-02 (25 min), 01-03 (5 min)
+- Last 5 plans: 01-01 (5 min), 01-02 (25 min), 01-03 (5 min), 02-01 (4 min)
 - Trend: fast for TDD plans
 
 *Updated after each plan completion*
@@ -72,6 +72,11 @@ Recent decisions affecting current work:
 - [Phase 01-03]: Merged-cell detection via ZIP/XML scan instead of openpyxl read_only (ReadOnlyWorksheet lacks merged_cells attribute)
 - [Phase 01-03]: pegel init does NOT open DuckDB connection — data.duckdb created lazily on first pegel run
 - [Phase 01-03]: Lazy import of run_with_error_handling in cmd_init.init() to avoid circular import
+- [02-01]: German CSV files use semicolons as delimiter (comma is decimal separator) — auto_detect=true in read_csv handles this automatically
+- [02-01]: Generated stub recipe embeds coercion SQL as a Python string literal (_COL_EXPRS) — no Python expression generation from SQL fragments
+- [02-01]: Stub recipe is self-contained: inlines coercion logic, no pegel imports (required for importlib loading from .pegel/contracts/)
+- [02-01]: Cache composite key = source_signature (16-char SHA-256 hex) + contract_hash (12-char SHA-256 hex)
+- [02-01]: Row count bucketed to 100s for signature stability across minor row fluctuations
 
 ### Pending Todos
 
@@ -85,5 +90,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-28
-Stopped at: Completed 01-03 Parsing Infrastructure and pegel init; Phase 1 complete; Phase 2 ready
+Stopped at: Completed 02-01 Coercion Layer and Recipe Engine; Phase 2 plan 1 complete; ready for 02-02
 Resume file: None

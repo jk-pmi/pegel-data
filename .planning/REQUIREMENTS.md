@@ -20,18 +20,18 @@
 - [x] **INGT-02**: User can ingest a single .csv file via DuckDB's native read_csv
 - [x] **INGT-03**: System detects header row position automatically (skips title rows, metadata)
 - [x] **INGT-04**: System falls back to openpyxl for Excel files with merged cells or complex layouts
-- [ ] **INGT-05**: System coerces German locale number formats (1.000,50) to float
-- [ ] **INGT-06**: System coerces German locale date formats (TT.MM.JJJJ) to date
-- [ ] **INGT-07**: System coerces common boolean representations (Ja/Nein, yes/no, true/false, 1/0) to boolean
-- [ ] **INGT-08**: System computes a source signature (structural fingerprint) for recipe cache matching
+- [x] **INGT-05**: System coerces German locale number formats (1.000,50) to float
+- [x] **INGT-06**: System coerces German locale date formats (TT.MM.JJJJ) to date
+- [x] **INGT-07**: System coerces common boolean representations (Ja/Nein, yes/no, true/false, 1/0) to boolean
+- [x] **INGT-08**: System computes a source signature (structural fingerprint) for recipe cache matching
 
 ### AI Recipe Generation
 
 - [ ] **RCPE-01**: On first run or cache miss, system sends source metadata + contract to Claude API and generates a Python extraction recipe
-- [ ] **RCPE-02**: Generated recipe follows standard interface: preflight() for structural check, extract() for transformation
-- [ ] **RCPE-03**: All data operations in recipes use DuckDB SQL (no pandas, no external libraries)
-- [ ] **RCPE-04**: System caches successful recipes as .py files alongside contract
-- [ ] **RCPE-05**: On subsequent runs with matching source signature, system executes cached recipe without AI call
+- [x] **RCPE-02**: Generated recipe follows standard interface: preflight() for structural check, extract() for transformation
+- [x] **RCPE-03**: All data operations in recipes use DuckDB SQL (no pandas, no external libraries)
+- [x] **RCPE-04**: System caches successful recipes as .py files alongside contract
+- [x] **RCPE-05**: On subsequent runs with matching source signature, system executes cached recipe without AI call
 - [ ] **RCPE-06**: If cached recipe fails (error or validation failure), system falls back to AI regeneration transparently
 - [ ] **RCPE-07**: AI maps source columns to contract columns by name similarity, content analysis, and semantic hints
 
@@ -127,15 +127,15 @@
 | INGT-02 | Phase 1 | Complete |
 | INGT-03 | Phase 1 | Complete |
 | INGT-04 | Phase 1 | Complete |
-| INGT-05 | Phase 2 | Pending |
-| INGT-06 | Phase 2 | Pending |
-| INGT-07 | Phase 2 | Pending |
-| INGT-08 | Phase 2 | Pending |
+| INGT-05 | Phase 2 | Complete |
+| INGT-06 | Phase 2 | Complete |
+| INGT-07 | Phase 2 | Complete |
+| INGT-08 | Phase 2 | Complete |
 | RCPE-01 | Phase 3 | Pending |
-| RCPE-02 | Phase 2 | Pending |
-| RCPE-03 | Phase 2 | Pending |
-| RCPE-04 | Phase 2 | Pending |
-| RCPE-05 | Phase 2 | Pending |
+| RCPE-02 | Phase 2 | Complete |
+| RCPE-03 | Phase 2 | Complete |
+| RCPE-04 | Phase 2 | Complete |
+| RCPE-05 | Phase 2 | Complete |
 | RCPE-06 | Phase 3 | Pending |
 | RCPE-07 | Phase 3 | Pending |
 | SBOX-01 | Phase 3 | Pending |
