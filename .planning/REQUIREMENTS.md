@@ -55,9 +55,9 @@
 
 - [x] **LOAD-01**: System writes validated data to a local DuckDB .duckdb file
 - [ ] **LOAD-02**: System supports MotherDuck connection for cloud DuckDB
-- [ ] **LOAD-03**: User can choose append or replace mode per contract
+- [x] **LOAD-03**: User can choose append or replace mode per contract
 - [x] **LOAD-04**: System manages a default .pegel/data.duckdb file; user can optionally specify an external DuckDB path or MotherDuck connection
-- [ ] **LOAD-05**: Loading is atomic — failed loads never corrupt existing warehouse data
+- [x] **LOAD-05**: Loading is atomic — failed loads never corrupt existing warehouse data
 
 ### CLI & Observability
 
@@ -66,7 +66,7 @@
 - [ ] **CLI-03**: `pegel validate <contract> <file>` performs dry run: parse → recipe → execute → validate → report (no load)
 - [ ] **CLI-04**: `pegel recipe inspect <contract>` shows cached recipe code and metadata
 - [ ] **CLI-05**: `pegel status <contract>` shows contract info, recipe state, and recent run history
-- [ ] **CLI-06**: Every run is logged: timestamp, source file, contract version, recipe used (cached/new), rows in/out, pass/fail rate, drift scores
+- [x] **CLI-06**: Every run is logged: timestamp, source file, contract version, recipe used (cached/new), rows in/out, pass/fail rate, drift scores
 - [x] **CLI-07**: Error messages are human-readable; no raw Python stack traces surfaced to users
 
 ## v2 Requirements
@@ -150,15 +150,15 @@
 | VALD-06 | Phase 4 | Pending |
 | LOAD-01 | Phase 1 | Complete (01-02) |
 | LOAD-02 | Phase 4 | Pending |
-| LOAD-03 | Phase 2 | Pending |
+| LOAD-03 | Phase 2 | Complete |
 | LOAD-04 | Phase 1 | Complete (01-02) |
-| LOAD-05 | Phase 2 | Pending |
+| LOAD-05 | Phase 2 | Complete |
 | CLI-01 | Phase 1 | Complete |
 | CLI-02 | Phase 2 | Pending |
 | CLI-03 | Phase 2 | Pending |
 | CLI-04 | Phase 4 | Pending |
 | CLI-05 | Phase 4 | Pending |
-| CLI-06 | Phase 2 | Pending |
+| CLI-06 | Phase 2 | Complete |
 | CLI-07 | Phase 1 | Complete (01-02) |
 
 **Coverage:**
