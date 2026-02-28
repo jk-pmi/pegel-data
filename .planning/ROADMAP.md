@@ -13,7 +13,7 @@ pegel is built bottom-up: the contract engine and project foundation come first 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation** - Contract engine, DuckDB connection, Excel/CSV parsing, `pegel init`, project scaffold (completed 2026-02-28)
-- [ ] **Phase 2: Pipeline** - Full `pegel run` pipeline with stub AI, type coercion, validation, run logging
+- [x] **Phase 2: Pipeline** - Full `pegel run` pipeline with stub AI, type coercion, validation, run logging (completed 2026-02-28)
 - [ ] **Phase 3: AI & Sandbox** - Real Claude recipe generation, recipe caching, sandboxed execution
 - [ ] **Phase 4: Fingerprinting & Observability** - Drift detection, `pegel recipe inspect`, `pegel status`, MotherDuck
 
@@ -81,6 +81,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 3/3 | Complete    | 2026-02-28 |
-| 2. Pipeline | 3/4 | In Progress|  |
+| 2. Pipeline | 4/4 | Complete   | 2026-02-28 |
 | 3. AI & Sandbox | 0/TBD | Not started | - |
 | 4. Fingerprinting & Observability | 0/TBD | Not started | - |

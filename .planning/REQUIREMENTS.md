@@ -46,7 +46,7 @@
 
 - [x] **VALD-01**: System validates output against contract: column presence, type match, nullability, value constraints
 - [x] **VALD-02**: Validation produces row-level pass/fail report with specific failure reasons per cell
-- [ ] **VALD-03**: User can preview first N rows with validation status before loading (via pegel validate)
+- [x] **VALD-03**: User can preview first N rows with validation status before loading (via pegel validate)
 - [ ] **VALD-04**: System maintains column fingerprints (value distributions, format patterns, cardinality, null rates)
 - [ ] **VALD-05**: System compares incoming data against stored fingerprints and flags deviations beyond configurable thresholds
 - [ ] **VALD-06**: User can configure fingerprint mode per column: strict (block), warn (flag but load), off (skip)
@@ -62,8 +62,8 @@
 ### CLI & Observability
 
 - [x] **CLI-01**: `pegel init` creates .pegel/ directory with managed DuckDB, contracts/ scaffold, and example contract
-- [ ] **CLI-02**: `pegel run <contract> <file>` executes full pipeline: parse → recipe → execute → validate → load
-- [ ] **CLI-03**: `pegel validate <contract> <file>` performs dry run: parse → recipe → execute → validate → report (no load)
+- [x] **CLI-02**: `pegel run <contract> <file>` executes full pipeline: parse → recipe → execute → validate → load
+- [x] **CLI-03**: `pegel validate <contract> <file>` performs dry run: parse → recipe → execute → validate → report (no load)
 - [ ] **CLI-04**: `pegel recipe inspect <contract>` shows cached recipe code and metadata
 - [ ] **CLI-05**: `pegel status <contract>` shows contract info, recipe state, and recent run history
 - [x] **CLI-06**: Every run is logged: timestamp, source file, contract version, recipe used (cached/new), rows in/out, pass/fail rate, drift scores
@@ -144,7 +144,7 @@
 | SBOX-04 | Phase 3 | Pending |
 | VALD-01 | Phase 2 | Complete |
 | VALD-02 | Phase 2 | Complete |
-| VALD-03 | Phase 2 | Pending |
+| VALD-03 | Phase 2 | Complete |
 | VALD-04 | Phase 4 | Pending |
 | VALD-05 | Phase 4 | Pending |
 | VALD-06 | Phase 4 | Pending |
@@ -154,8 +154,8 @@
 | LOAD-04 | Phase 1 | Complete (01-02) |
 | LOAD-05 | Phase 2 | Complete |
 | CLI-01 | Phase 1 | Complete |
-| CLI-02 | Phase 2 | Pending |
-| CLI-03 | Phase 2 | Pending |
+| CLI-02 | Phase 2 | Complete |
+| CLI-03 | Phase 2 | Complete |
 | CLI-04 | Phase 4 | Pending |
 | CLI-05 | Phase 4 | Pending |
 | CLI-06 | Phase 2 | Complete |
