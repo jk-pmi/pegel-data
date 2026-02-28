@@ -30,7 +30,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Contract changes produce a new version; the version is tracked in the contract history
   5. Error messages for all CLI commands show human-readable text, never raw Python stack traces
 **Plans**: 3 plans
-  - [ ] 01-01-PLAN.md — Contract engine: Pydantic models, YAML loader, versioning (TDD)
+  - [x] 01-01-PLAN.md — Contract engine: Pydantic models, YAML loader, versioning (TDD) — DONE 2026-02-28
   - [ ] 01-02-PLAN.md — Infrastructure: DuckDB ConnectionManager, config discovery, CLI skeleton, error handler (TDD)
   - [ ] 01-03-PLAN.md — Parsing & Init: Excel/CSV parsing with header detection, `pegel init` command
 
@@ -76,7 +76,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/3 | Planning complete | - |
+| 1. Foundation | 1/3 | In progress | - |
 | 2. Pipeline | 0/TBD | Not started | - |
 | 3. AI & Sandbox | 0/TBD | Not started | - |
 | 4. Fingerprinting & Observability | 0/TBD | Not started | - |

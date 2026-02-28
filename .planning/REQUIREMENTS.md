@@ -7,12 +7,12 @@
 
 ### Contract Engine
 
-- [ ] **CONT-01**: User can define a contract in YAML with column names, data types (string, int, float, date, boolean, enum), and descriptions
-- [ ] **CONT-02**: User can mark columns as required (NOT NULL) or optional in the contract
-- [ ] **CONT-03**: User can define value constraints per column (min/max ranges, regex patterns, enum values, uniqueness)
-- [ ] **CONT-04**: User can add semantic hints per column for the AI mapper (e.g., "sometimes labeled Umsatz")
-- [ ] **CONT-05**: Every contract change creates a new version; loads reference the contract version they were validated against
-- [ ] **CONT-06**: Contract YAML is validated at load time via Pydantic with clear error messages for invalid definitions
+- [x] **CONT-01**: User can define a contract in YAML with column names, data types (string, int, float, date, boolean, enum), and descriptions
+- [x] **CONT-02**: User can mark columns as required (NOT NULL) or optional in the contract
+- [x] **CONT-03**: User can define value constraints per column (min/max ranges, regex patterns, enum values, uniqueness)
+- [x] **CONT-04**: User can add semantic hints per column for the AI mapper (e.g., "sometimes labeled Umsatz")
+- [x] **CONT-05**: Every contract change creates a new version; loads reference the contract version they were validated against
+- [x] **CONT-06**: Contract YAML is validated at load time via Pydantic with clear error messages for invalid definitions
 
 ### Ingestion & Parsing
 
@@ -117,12 +117,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CONT-01 | Phase 1 | Pending |
-| CONT-02 | Phase 1 | Pending |
-| CONT-03 | Phase 1 | Pending |
-| CONT-04 | Phase 1 | Pending |
-| CONT-05 | Phase 1 | Pending |
-| CONT-06 | Phase 1 | Pending |
+| CONT-01 | Phase 1 | Complete (01-01) |
+| CONT-02 | Phase 1 | Complete (01-01) |
+| CONT-03 | Phase 1 | Complete (01-01) |
+| CONT-04 | Phase 1 | Complete (01-01) |
+| CONT-05 | Phase 1 | Complete (01-01) |
+| CONT-06 | Phase 1 | Complete (01-01) |
 | INGT-01 | Phase 1 | Pending |
 | INGT-02 | Phase 1 | Pending |
 | INGT-03 | Phase 1 | Pending |
@@ -168,4 +168,4 @@
 
 ---
 *Requirements defined: 2026-02-28*
-*Last updated: 2026-02-28 after roadmap creation*
+*Last updated: 2026-02-28 after 01-01 completion (CONT-01 through CONT-06 complete)*
