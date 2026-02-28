@@ -16,10 +16,10 @@
 
 ### Ingestion & Parsing
 
-- [ ] **INGT-01**: User can ingest a single .xlsx file via DuckDB's native read_xlsx
-- [ ] **INGT-02**: User can ingest a single .csv file via DuckDB's native read_csv
-- [ ] **INGT-03**: System detects header row position automatically (skips title rows, metadata)
-- [ ] **INGT-04**: System falls back to openpyxl for Excel files with merged cells or complex layouts
+- [x] **INGT-01**: User can ingest a single .xlsx file via DuckDB's native read_xlsx
+- [x] **INGT-02**: User can ingest a single .csv file via DuckDB's native read_csv
+- [x] **INGT-03**: System detects header row position automatically (skips title rows, metadata)
+- [x] **INGT-04**: System falls back to openpyxl for Excel files with merged cells or complex layouts
 - [ ] **INGT-05**: System coerces German locale number formats (1.000,50) to float
 - [ ] **INGT-06**: System coerces German locale date formats (TT.MM.JJJJ) to date
 - [ ] **INGT-07**: System coerces common boolean representations (Ja/Nein, yes/no, true/false, 1/0) to boolean
@@ -61,7 +61,7 @@
 
 ### CLI & Observability
 
-- [ ] **CLI-01**: `pegel init` creates .pegel/ directory with managed DuckDB, contracts/ scaffold, and example contract
+- [x] **CLI-01**: `pegel init` creates .pegel/ directory with managed DuckDB, contracts/ scaffold, and example contract
 - [ ] **CLI-02**: `pegel run <contract> <file>` executes full pipeline: parse → recipe → execute → validate → load
 - [ ] **CLI-03**: `pegel validate <contract> <file>` performs dry run: parse → recipe → execute → validate → report (no load)
 - [ ] **CLI-04**: `pegel recipe inspect <contract>` shows cached recipe code and metadata
@@ -123,10 +123,10 @@
 | CONT-04 | Phase 1 | Complete (01-01) |
 | CONT-05 | Phase 1 | Complete (01-01) |
 | CONT-06 | Phase 1 | Complete (01-01) |
-| INGT-01 | Phase 1 | Pending |
-| INGT-02 | Phase 1 | Pending |
-| INGT-03 | Phase 1 | Pending |
-| INGT-04 | Phase 1 | Pending |
+| INGT-01 | Phase 1 | Complete |
+| INGT-02 | Phase 1 | Complete |
+| INGT-03 | Phase 1 | Complete |
+| INGT-04 | Phase 1 | Complete |
 | INGT-05 | Phase 2 | Pending |
 | INGT-06 | Phase 2 | Pending |
 | INGT-07 | Phase 2 | Pending |
@@ -153,7 +153,7 @@
 | LOAD-03 | Phase 2 | Pending |
 | LOAD-04 | Phase 1 | Complete (01-02) |
 | LOAD-05 | Phase 2 | Pending |
-| CLI-01 | Phase 1 | Pending |
+| CLI-01 | Phase 1 | Complete |
 | CLI-02 | Phase 2 | Pending |
 | CLI-03 | Phase 2 | Pending |
 | CLI-04 | Phase 4 | Pending |
