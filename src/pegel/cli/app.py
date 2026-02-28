@@ -48,8 +48,12 @@ app = typer.Typer(
 # Sub-commands registered at module import time
 # Import must come AFTER `app` is defined to avoid circular imports.
 from pegel.cli.cmd_init import init as _init_fn  # noqa: E402
+from pegel.cli.cmd_run import run as _run_fn  # noqa: E402
+from pegel.cli.cmd_validate import validate as _validate_fn  # noqa: E402
 
 app.command()((_init_fn))
+app.command()(_run_fn)
+app.command()(_validate_fn)
 
 
 # ---------------------------------------------------------------------------
