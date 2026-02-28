@@ -102,6 +102,22 @@ class TestLoadToWarehouseInvalidMode:
             load_to_warehouse(in_memory_db, "_pegel_staging", contract)
 
 
+class _FailingExecuteWrapper:
+    """Wraps a DuckDB connection to raise on a specific SQL pattern."""
+
+    def __init__(self, db, fail_on: str):
+        self._db = db
+        self._fail_on = fail_on
+
+    def execute(self, sql, *args, **kwargs):
+        if self._fail_on in sql:
+            raise RuntimeError(f"Simulated failure on: {self._fail_on}")
+        return self._db.execute(sql, *args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._db, name)
+
+
 class TestLoadToWarehouseAtomicRollback:
     def test_failed_insert_leaves_existing_data_unchanged(self, in_memory_db):
         """Atomic rollback: exception during load leaves original data intact."""
@@ -111,22 +127,13 @@ class TestLoadToWarehouseAtomicRollback:
         setup_staging(in_memory_db, [(1, "a"), (2, "b")])
         contract = make_contract("my_table", mode="append")
 
-        # Simulate failure by making execute raise after BEGIN TRANSACTION
-        original_execute = in_memory_db.execute
-        call_count = [0]
+        # Simulate failure: the wrapper raises when INSERT INTO my_table is called
+        failing_db = _FailingExecuteWrapper(in_memory_db, fail_on="INSERT INTO my_table")
 
-        def failing_execute(sql, *args, **kwargs):
-            call_count[0] += 1
-            # Fail on the INSERT attempt (after BEGIN TRANSACTION succeeds)
-            if "INSERT INTO my_table" in sql:
-                raise RuntimeError("Simulated INSERT failure")
-            return original_execute(sql, *args, **kwargs)
+        with pytest.raises(RuntimeError, match="Simulated failure"):
+            load_to_warehouse(failing_db, "_pegel_staging", contract)
 
-        with patch.object(in_memory_db, "execute", side_effect=failing_execute):
-            with pytest.raises(RuntimeError, match="Simulated INSERT failure"):
-                load_to_warehouse(in_memory_db, "_pegel_staging", contract)
-
-        # Original data must be preserved
+        # Original data must be preserved (rollback worked)
         rows = in_memory_db.execute("SELECT * FROM my_table").fetchall()
         assert rows == [(99, "original")]
 
