@@ -53,10 +53,10 @@
 
 ### Warehouse & Loading
 
-- [ ] **LOAD-01**: System writes validated data to a local DuckDB .duckdb file
+- [x] **LOAD-01**: System writes validated data to a local DuckDB .duckdb file
 - [ ] **LOAD-02**: System supports MotherDuck connection for cloud DuckDB
 - [ ] **LOAD-03**: User can choose append or replace mode per contract
-- [ ] **LOAD-04**: System manages a default .pegel/data.duckdb file; user can optionally specify an external DuckDB path or MotherDuck connection
+- [x] **LOAD-04**: System manages a default .pegel/data.duckdb file; user can optionally specify an external DuckDB path or MotherDuck connection
 - [ ] **LOAD-05**: Loading is atomic — failed loads never corrupt existing warehouse data
 
 ### CLI & Observability
@@ -67,7 +67,7 @@
 - [ ] **CLI-04**: `pegel recipe inspect <contract>` shows cached recipe code and metadata
 - [ ] **CLI-05**: `pegel status <contract>` shows contract info, recipe state, and recent run history
 - [ ] **CLI-06**: Every run is logged: timestamp, source file, contract version, recipe used (cached/new), rows in/out, pass/fail rate, drift scores
-- [ ] **CLI-07**: Error messages are human-readable; no raw Python stack traces surfaced to users
+- [x] **CLI-07**: Error messages are human-readable; no raw Python stack traces surfaced to users
 
 ## v2 Requirements
 
@@ -148,10 +148,10 @@
 | VALD-04 | Phase 4 | Pending |
 | VALD-05 | Phase 4 | Pending |
 | VALD-06 | Phase 4 | Pending |
-| LOAD-01 | Phase 1 | Pending |
+| LOAD-01 | Phase 1 | Complete (01-02) |
 | LOAD-02 | Phase 4 | Pending |
 | LOAD-03 | Phase 2 | Pending |
-| LOAD-04 | Phase 1 | Pending |
+| LOAD-04 | Phase 1 | Complete (01-02) |
 | LOAD-05 | Phase 2 | Pending |
 | CLI-01 | Phase 1 | Pending |
 | CLI-02 | Phase 2 | Pending |
@@ -159,7 +159,7 @@
 | CLI-04 | Phase 4 | Pending |
 | CLI-05 | Phase 4 | Pending |
 | CLI-06 | Phase 2 | Pending |
-| CLI-07 | Phase 1 | Pending |
+| CLI-07 | Phase 1 | Complete (01-02) |
 
 **Coverage:**
 - v1 requirements: 43 total
@@ -168,4 +168,4 @@
 
 ---
 *Requirements defined: 2026-02-28*
-*Last updated: 2026-02-28 after 01-01 completion (CONT-01 through CONT-06 complete)*
+*Last updated: 2026-02-28 after 01-02 completion (LOAD-01, LOAD-04, CLI-07 complete)*
