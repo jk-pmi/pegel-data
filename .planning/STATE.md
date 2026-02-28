@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-status: in_progress
-last_updated: "2026-02-28T17:22:00.000Z"
+status: unknown
+last_updated: "2026-02-28T17:28:04.947Z"
 progress:
-  total_phases: 4
+  total_phases: 2
   completed_phases: 1
-  total_plans: 12
-  completed_plans: 4
+  total_plans: 7
+  completed_plans: 6
 ---
 
 # Project State
@@ -23,11 +23,11 @@ See: .planning/PROJECT.md (updated 2026-02-28)
 ## Current Position
 
 Phase: 2 of 4 (Pipeline) — IN PROGRESS
-Plan: 1 of 4 in current phase (completed: 02-01 Coercion Layer and Recipe Engine)
-Status: Phase 2 plan 1 complete — ready for 02-02
-Last activity: 2026-02-28 — Plan 02-01 (Coercion Layer and Recipe Engine) complete
+Plan: 2 of 4 in current phase (completed: 02-01 Coercion Layer and Recipe Engine, 02-02 Validation Engine)
+Status: Phase 2 plan 2 complete — ready for 02-03
+Last activity: 2026-02-28 — Plan 02-02 (Validation Engine) complete
 
-Progress: [████░░░░░░] 33% (4/12 plans estimated across all phases)
+Progress: [█████░░░░░] 42% (5/12 plans estimated across all phases)
 
 ## Performance Metrics
 
@@ -41,13 +41,14 @@ Progress: [████░░░░░░] 33% (4/12 plans estimated across all 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
 | 01-foundation | 3 completed | ~35 min | ~12 min |
-| 02-pipeline | 1 completed | ~4 min | ~4 min |
+| 02-pipeline | 2 completed | ~6 min | ~3 min |
 
 **Recent Trend:**
-- Last 5 plans: 01-01 (5 min), 01-02 (25 min), 01-03 (5 min), 02-01 (4 min)
+- Last 5 plans: 01-01 (5 min), 01-02 (25 min), 01-03 (5 min), 02-01 (4 min), 02-02 (2 min)
 - Trend: fast for TDD plans
 
 *Updated after each plan completion*
+| Phase 02-pipeline P02 | 2 | 1 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,8 @@ Recent decisions affecting current work:
 - [02-01]: Stub recipe is self-contained: inlines coercion logic, no pegel imports (required for importlib loading from .pegel/contracts/)
 - [02-01]: Cache composite key = source_signature (16-char SHA-256 hex) + contract_hash (12-char SHA-256 hex)
 - [02-01]: Row count bucketed to 100s for signature stability across minor row fluctuations
+- [Phase 02-pipeline]: Uniqueness check uses separate GROUP BY query to pre-compute duplicate values, then IN clause in main SELECT to mark rows — avoids window functions
+- [Phase 02-pipeline]: Violations list is flat per-column per-row dicts rather than concatenated strings — gives callers structured data for filtering
 
 ### Pending Todos
 
@@ -90,5 +93,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-28
-Stopped at: Completed 02-01 Coercion Layer and Recipe Engine; Phase 2 plan 1 complete; ready for 02-02
+Stopped at: Completed 02-02 Validation Engine; Phase 2 plan 2 complete; ready for 02-03
 Resume file: None
