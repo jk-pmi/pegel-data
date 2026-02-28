@@ -264,11 +264,15 @@ def test_load_cached_recipe_returns_module_on_hit(tmp_path, sample_contract):
 # ── Full round-trip integration test ─────────────────────────────────────────
 
 def _make_german_csv(path: Path) -> None:
-    """Write a small German-formatted CSV for integration tests."""
+    """Write a small German-formatted CSV for integration tests.
+
+    Uses semicolon as delimiter (German standard) because the comma is used as
+    the decimal separator in numeric values.
+    """
     path.write_text(
-        "region,revenue_eur,report_date,sales_rep\n"
-        "Nord,1.000,50,15.03.2024,Hans\n"
-        "Sued,2.500,75,01.06.2024,\n",
+        "region;revenue_eur;report_date;sales_rep\n"
+        "Nord;1.000,50;15.03.2024;Hans\n"
+        "Sued;2.500,75;01.06.2024;\n",
         encoding="utf-8",
     )
 

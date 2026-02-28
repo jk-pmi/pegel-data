@@ -152,27 +152,30 @@ def generate_stub_recipe(contract: "Contract") -> str:
     str
         Valid Python source code.
     """
-    # Build column expressions for the SELECT clause
-    col_exprs_lines: list[str] = []
+    # Build column expressions as a SQL string (not Python expressions)
+    col_expr_parts: list[str] = []
     required_names: list[str] = []
 
     for col in contract.columns:
         expr = _inline_coerce_expression(col.name, col.type.value)
-        col_exprs_lines.append(f"        {expr} AS {col.name}")
+        col_expr_parts.append(f"{expr} AS {col.name}")
         if col.required:
             required_names.append(col.name)
 
-    col_exprs_str = ",\n".join(col_exprs_lines)
+    # Embed the complete SQL SELECT expression list as a Python string literal
+    col_exprs_sql = ", ".join(col_expr_parts)
     required_names_repr = repr(required_names)
 
     code = textwrap.dedent(f"""\
         # Auto-generated stub recipe — do NOT edit (will be overwritten on next run)
         # Contract: {contract.name}  version: {contract.version}
 
+        _COL_EXPRS = {repr(col_exprs_sql)}
+
         def preflight(source_path, db):
             \"\"\"Read headers from source CSV and validate required columns are present.\"\"\"
             rows = db.execute(
-                f"SELECT * FROM read_csv({{repr(source_path)}}, all_varchar=true) LIMIT 0"
+                "SELECT * FROM read_csv(" + repr(source_path) + ", all_varchar=true, auto_detect=true) LIMIT 0"
             ).description
             headers = [row[0] for row in rows]
             required = {required_names_repr}
@@ -184,12 +187,10 @@ def generate_stub_recipe(contract: "Contract") -> str:
 
         def extract(source_path, db, contract):
             \"\"\"Load source CSV into _pegel_staging table with coerced column types.\"\"\"
-            col_exprs = (
-        {col_exprs_str}
-            )
             sql = (
-                "CREATE OR REPLACE TABLE _pegel_staging AS "
-                f"SELECT {{col_exprs}} FROM read_csv({{repr(source_path)}}, all_varchar=true)"
+                "CREATE OR REPLACE TABLE _pegel_staging AS SELECT "
+                + _COL_EXPRS
+                + " FROM read_csv(" + repr(source_path) + ", all_varchar=true, auto_detect=true)"
             )
             db.execute(sql)
             return "_pegel_staging"
