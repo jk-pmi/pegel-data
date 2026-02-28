@@ -54,7 +54,7 @@ def _parse_source(source_path: Path, db):
 
         return parse_excel(source_path, db)
     else:
-        from pegel.parsing.csv_parser import parse_csv
+        from pegel.parsing.csv import parse_csv
 
         return parse_csv(source_path, db)
 
