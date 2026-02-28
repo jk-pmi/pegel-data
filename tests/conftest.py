@@ -1,6 +1,22 @@
 """Shared test fixtures for pegel test suite."""
 
+import duckdb
 import pytest
+
+
+@pytest.fixture
+def in_memory_db():
+    """Provide an in-memory DuckDB connection, closed after each test."""
+    db = duckdb.connect(':memory:')
+    yield db
+    db.close()
+
+
+@pytest.fixture
+def sample_contract(sample_contract_dict):
+    """Return a validated Contract from the standard sample dict."""
+    from pegel.contracts.models import Contract
+    return Contract.model_validate(sample_contract_dict)
 
 
 @pytest.fixture
