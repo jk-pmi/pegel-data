@@ -29,7 +29,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User points the system at a `.xlsx` or `.csv` file; headers are detected automatically and openpyxl fallback handles merged-cell sheets
   4. Contract changes produce a new version; the version is tracked in the contract history
   5. Error messages for all CLI commands show human-readable text, never raw Python stack traces
-**Plans**: TBD
+**Plans**: 3 plans
+  - [ ] 01-01-PLAN.md — Contract engine: Pydantic models, YAML loader, versioning (TDD)
+  - [ ] 01-02-PLAN.md — Infrastructure: DuckDB ConnectionManager, config discovery, CLI skeleton, error handler (TDD)
+  - [ ] 01-03-PLAN.md — Parsing & Init: Excel/CSV parsing with header detection, `pegel init` command
 
 ### Phase 2: Pipeline
 **Goal**: User can run `pegel run` and `pegel validate` end-to-end: source file parsed, recipe executed (stub), output validated against contract, valid rows loaded to DuckDB, every run logged
@@ -73,7 +76,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation | 0/TBD | Not started | - |
+| 1. Foundation | 0/3 | Planning complete | - |
 | 2. Pipeline | 0/TBD | Not started | - |
 | 3. AI & Sandbox | 0/TBD | Not started | - |
 | 4. Fingerprinting & Observability | 0/TBD | Not started | - |
