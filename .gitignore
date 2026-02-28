@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Type checking
+.mypy_cache/
+.ruff_cache/
+
+# pegel runtime
+.pegel/data.duckdb
+.pegel/data.duckdb.wal
+.pegel/runs/
+.pegel/fingerprints/
+
+# OS
+.DS_Store
