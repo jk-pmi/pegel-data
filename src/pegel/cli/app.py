@@ -45,7 +45,11 @@ app = typer.Typer(
     add_completion=False,
 )
 
-# Sub-commands registered here (e.g. pegel init will be added in Plan 03)
+# Sub-commands registered at module import time
+# Import must come AFTER `app` is defined to avoid circular imports.
+from pegel.cli.cmd_init import init as _init_fn  # noqa: E402
+
+app.command()((_init_fn))
 
 
 # ---------------------------------------------------------------------------
