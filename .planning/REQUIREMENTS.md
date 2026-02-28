@@ -117,55 +117,55 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CONT-01 | — | Pending |
-| CONT-02 | — | Pending |
-| CONT-03 | — | Pending |
-| CONT-04 | — | Pending |
-| CONT-05 | — | Pending |
-| CONT-06 | — | Pending |
-| INGT-01 | — | Pending |
-| INGT-02 | — | Pending |
-| INGT-03 | — | Pending |
-| INGT-04 | — | Pending |
-| INGT-05 | — | Pending |
-| INGT-06 | — | Pending |
-| INGT-07 | — | Pending |
-| INGT-08 | — | Pending |
-| RCPE-01 | — | Pending |
-| RCPE-02 | — | Pending |
-| RCPE-03 | — | Pending |
-| RCPE-04 | — | Pending |
-| RCPE-05 | — | Pending |
-| RCPE-06 | — | Pending |
-| RCPE-07 | — | Pending |
-| SBOX-01 | — | Pending |
-| SBOX-02 | — | Pending |
-| SBOX-03 | — | Pending |
-| SBOX-04 | — | Pending |
-| VALD-01 | — | Pending |
-| VALD-02 | — | Pending |
-| VALD-03 | — | Pending |
-| VALD-04 | — | Pending |
-| VALD-05 | — | Pending |
-| VALD-06 | — | Pending |
-| LOAD-01 | — | Pending |
-| LOAD-02 | — | Pending |
-| LOAD-03 | — | Pending |
-| LOAD-04 | — | Pending |
-| LOAD-05 | — | Pending |
-| CLI-01 | — | Pending |
-| CLI-02 | — | Pending |
-| CLI-03 | — | Pending |
-| CLI-04 | — | Pending |
-| CLI-05 | — | Pending |
-| CLI-06 | — | Pending |
-| CLI-07 | — | Pending |
+| CONT-01 | Phase 1 | Pending |
+| CONT-02 | Phase 1 | Pending |
+| CONT-03 | Phase 1 | Pending |
+| CONT-04 | Phase 1 | Pending |
+| CONT-05 | Phase 1 | Pending |
+| CONT-06 | Phase 1 | Pending |
+| INGT-01 | Phase 1 | Pending |
+| INGT-02 | Phase 1 | Pending |
+| INGT-03 | Phase 1 | Pending |
+| INGT-04 | Phase 1 | Pending |
+| INGT-05 | Phase 2 | Pending |
+| INGT-06 | Phase 2 | Pending |
+| INGT-07 | Phase 2 | Pending |
+| INGT-08 | Phase 2 | Pending |
+| RCPE-01 | Phase 3 | Pending |
+| RCPE-02 | Phase 2 | Pending |
+| RCPE-03 | Phase 2 | Pending |
+| RCPE-04 | Phase 2 | Pending |
+| RCPE-05 | Phase 2 | Pending |
+| RCPE-06 | Phase 3 | Pending |
+| RCPE-07 | Phase 3 | Pending |
+| SBOX-01 | Phase 3 | Pending |
+| SBOX-02 | Phase 3 | Pending |
+| SBOX-03 | Phase 3 | Pending |
+| SBOX-04 | Phase 3 | Pending |
+| VALD-01 | Phase 2 | Pending |
+| VALD-02 | Phase 2 | Pending |
+| VALD-03 | Phase 2 | Pending |
+| VALD-04 | Phase 4 | Pending |
+| VALD-05 | Phase 4 | Pending |
+| VALD-06 | Phase 4 | Pending |
+| LOAD-01 | Phase 1 | Pending |
+| LOAD-02 | Phase 4 | Pending |
+| LOAD-03 | Phase 2 | Pending |
+| LOAD-04 | Phase 1 | Pending |
+| LOAD-05 | Phase 2 | Pending |
+| CLI-01 | Phase 1 | Pending |
+| CLI-02 | Phase 2 | Pending |
+| CLI-03 | Phase 2 | Pending |
+| CLI-04 | Phase 4 | Pending |
+| CLI-05 | Phase 4 | Pending |
+| CLI-06 | Phase 2 | Pending |
+| CLI-07 | Phase 1 | Pending |
 
 **Coverage:**
-- v1 requirements: 36 total
-- Mapped to phases: 0
-- Unmapped: 36 ⚠️
+- v1 requirements: 43 total
+- Mapped to phases: 43
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-28*
-*Last updated: 2026-02-28 after initial definition*
+*Last updated: 2026-02-28 after roadmap creation*
