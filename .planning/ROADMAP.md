@@ -44,7 +44,11 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. On a second run with the same source file, the cached recipe executes without any AI call
   4. Every run writes a log entry: timestamp, source file, contract version, recipe used (cached/stub), rows in/out, pass/fail rate
   5. A failed load never corrupts existing warehouse data (atomic writes)
-**Plans**: TBD
+**Plans**: 4 plans
+  - [ ] 02-01-PLAN.md — Coercion + Recipe Engine: German locale SQL coercion, source signature, stub recipe with cache (TDD)
+  - [ ] 02-02-PLAN.md — Validation Engine: contract-driven row-level validation with per-cell failure reporting (TDD)
+  - [ ] 02-03-PLAN.md — Loader + Run Log: atomic DuckDB append/replace loading, run log table (TDD)
+  - [ ] 02-04-PLAN.md — Pipeline + CLI: run_pipeline/validate_pipeline orchestrators, `pegel run` and `pegel validate` commands, integration tests
 
 ### Phase 3: AI & Sandbox
 **Goal**: User gets a real AI-generated extraction recipe on first run or cache miss; every recipe executes in a sandboxed environment; recipe regeneration is transparent on failure
@@ -77,6 +81,6 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation | 3/3 | Complete    | 2026-02-28 |
-| 2. Pipeline | 0/TBD | Not started | - |
+| 2. Pipeline | 0/4 | Not started | - |
 | 3. AI & Sandbox | 0/TBD | Not started | - |
 | 4. Fingerprinting & Observability | 0/TBD | Not started | - |
