@@ -32,7 +32,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
   - [x] 01-01-PLAN.md — Contract engine: Pydantic models, YAML loader, versioning (TDD) — DONE 2026-02-28
   - [x] 01-02-PLAN.md — Infrastructure: DuckDB ConnectionManager, config discovery, CLI skeleton, error handler (TDD) — DONE 2026-02-28
-  - [ ] 01-03-PLAN.md — Parsing & Init: Excel/CSV parsing with header detection, `pegel init` command
+  - [x] 01-03-PLAN.md — Parsing & Init: Excel/CSV parsing with header detection, `pegel init` command — DONE 2026-02-28
 
 ### Phase 2: Pipeline
 **Goal**: User can run `pegel run` and `pegel validate` end-to-end: source file parsed, recipe executed (stub), output validated against contract, valid rows loaded to DuckDB, every run logged
@@ -45,9 +45,9 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. Every run writes a log entry: timestamp, source file, contract version, recipe used (cached/stub), rows in/out, pass/fail rate
   5. A failed load never corrupts existing warehouse data (atomic writes)
 **Plans**: 4 plans
-  - [ ] 02-01-PLAN.md — Coercion + Recipe Engine: German locale SQL coercion, source signature, stub recipe with cache (TDD)
-  - [ ] 02-02-PLAN.md — Validation Engine: contract-driven row-level validation with per-cell failure reporting (TDD)
-  - [ ] 02-03-PLAN.md — Loader + Run Log: atomic DuckDB append/replace loading, run log table (TDD)
+  - [x] 02-01-PLAN.md — Coercion + Recipe Engine: German locale SQL coercion, source signature, stub recipe with cache (TDD) — DONE 2026-02-28
+  - [x] 02-02-PLAN.md — Validation Engine: contract-driven row-level validation with per-cell failure reporting (TDD) — DONE 2026-02-28
+  - [x] 02-03-PLAN.md — Loader + Run Log: atomic DuckDB append/replace loading, run log table (TDD) — DONE 2026-02-28
   - [ ] 02-04-PLAN.md — Pipeline + CLI: run_pipeline/validate_pipeline orchestrators, `pegel run` and `pegel validate` commands, integration tests
 
 ### Phase 3: AI & Sandbox
