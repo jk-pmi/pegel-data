@@ -89,14 +89,14 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | 1. Foundation | 3/3 | Complete    | 2026-02-28 |
 | 2. Pipeline | 4/4 | Complete    | 2026-02-28 |
 | 3. AI & Sandbox | 3/3 | Complete    | 2026-03-01 |
-| 4. Fingerprinting & Observability | 1/3 | In Progress|  |
+| 4. Fingerprinting & Observability | 2/3 | In Progress|  |
 
 ### Phase 5: Make this SaaS-able (but still runnable as open source)
 
 **Goal:** [To be planned]
 **Requirements**: TBD
 **Depends on:** Phase 4
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 - [ ] TBD (run /gsd:plan-phase 5 to break down)
