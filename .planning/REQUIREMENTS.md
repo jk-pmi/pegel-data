@@ -27,13 +27,13 @@
 
 ### AI Recipe Generation
 
-- [ ] **RCPE-01**: On first run or cache miss, system sends source metadata + contract to Claude API and generates a Python extraction recipe
+- [x] **RCPE-01**: On first run or cache miss, system sends source metadata + contract to Claude API and generates a Python extraction recipe
 - [x] **RCPE-02**: Generated recipe follows standard interface: preflight() for structural check, extract() for transformation
 - [x] **RCPE-03**: All data operations in recipes use DuckDB SQL (no pandas, no external libraries)
 - [x] **RCPE-04**: System caches successful recipes as .py files alongside contract
 - [x] **RCPE-05**: On subsequent runs with matching source signature, system executes cached recipe without AI call
 - [ ] **RCPE-06**: If cached recipe fails (error or validation failure), system falls back to AI regeneration transparently
-- [ ] **RCPE-07**: AI maps source columns to contract columns by name similarity, content analysis, and semantic hints
+- [x] **RCPE-07**: AI maps source columns to contract columns by name similarity, content analysis, and semantic hints
 
 ### Sandbox Execution
 
@@ -131,13 +131,13 @@
 | INGT-06 | Phase 2 | Complete |
 | INGT-07 | Phase 2 | Complete |
 | INGT-08 | Phase 2 | Complete |
-| RCPE-01 | Phase 3 | Pending |
+| RCPE-01 | Phase 3 | Complete |
 | RCPE-02 | Phase 2 | Complete |
 | RCPE-03 | Phase 2 | Complete |
 | RCPE-04 | Phase 2 | Complete |
 | RCPE-05 | Phase 2 | Complete |
 | RCPE-06 | Phase 3 | Pending |
-| RCPE-07 | Phase 3 | Pending |
+| RCPE-07 | Phase 3 | Complete |
 | SBOX-01 | Phase 3 | Pending |
 | SBOX-02 | Phase 3 | Pending |
 | SBOX-03 | Phase 3 | Pending |
