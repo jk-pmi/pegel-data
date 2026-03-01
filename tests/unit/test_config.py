@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from pegel.config import PegelNotFoundError, find_pegel_dir, get_db_path, get_contracts_dir
+from pegel.config import PegelNotFoundError, find_pegel_dir, get_db_path, get_contracts_dir, resolve_db_path
+from pegel.contracts.models import Contract
 
 
 class TestFindPegelDir:
@@ -102,3 +103,47 @@ class TestPegelNotFoundError:
     def test_has_message(self) -> None:
         err = PegelNotFoundError("No .pegel/ found")
         assert str(err) == "No .pegel/ found"
+
+
+# ---------------------------------------------------------------------------
+# resolve_db_path (Phase 4)
+# ---------------------------------------------------------------------------
+
+
+def _make_contract(database: str | None = None) -> Contract:
+    """Build a minimal Contract for resolve_db_path tests."""
+    target = {"table": "sales.report"}
+    if database is not None:
+        target["database"] = database
+    return Contract.model_validate(
+        {
+            "name": "test",
+            "target": target,
+            "columns": [{"name": "revenue", "type": "float"}],
+        }
+    )
+
+
+class TestResolveDbPath:
+    """resolve_db_path returns correct connection string based on contract config."""
+
+    def test_resolve_db_path_default(self, tmp_path: Path) -> None:
+        """Returns pegel_dir/data.duckdb when contract.target.database is None."""
+        pegel_dir = tmp_path / ".pegel"
+        contract = _make_contract(database=None)
+        result = resolve_db_path(pegel_dir, contract)
+        assert result == pegel_dir / "data.duckdb"
+
+    def test_resolve_db_path_motherduck(self, tmp_path: Path) -> None:
+        """Returns 'md:my_db' string when contract.target.database='md:my_db'."""
+        pegel_dir = tmp_path / ".pegel"
+        contract = _make_contract(database="md:my_db")
+        result = resolve_db_path(pegel_dir, contract)
+        assert result == "md:my_db"
+
+    def test_resolve_db_path_custom(self, tmp_path: Path) -> None:
+        """Returns './custom.duckdb' when contract.target.database='./custom.duckdb'."""
+        pegel_dir = tmp_path / ".pegel"
+        contract = _make_contract(database="./custom.duckdb")
+        result = resolve_db_path(pegel_dir, contract)
+        assert result == "./custom.duckdb"

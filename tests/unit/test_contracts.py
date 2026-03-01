@@ -270,3 +270,90 @@ def test_full_valid_contract_loads():
         "German number format: 1.000,50",
     ]
     assert c.columns[3].required is False
+
+
+# ---------------------------------------------------------------------------
+# ColumnContract.fingerprint field (Phase 4)
+# ---------------------------------------------------------------------------
+
+
+def test_column_contract_fingerprint_default():
+    """ColumnContract without fingerprint field defaults to 'warn'."""
+    col = ColumnContract.model_validate({"name": "revenue", "type": "float"})
+    assert col.fingerprint == "warn"
+
+
+def test_column_contract_fingerprint_strict():
+    """ColumnContract with fingerprint='strict' is accepted."""
+    col = ColumnContract.model_validate(
+        {"name": "revenue", "type": "float", "fingerprint": "strict"}
+    )
+    assert col.fingerprint == "strict"
+
+
+def test_column_contract_fingerprint_off():
+    """ColumnContract with fingerprint='off' is accepted."""
+    col = ColumnContract.model_validate(
+        {"name": "revenue", "type": "float", "fingerprint": "off"}
+    )
+    assert col.fingerprint == "off"
+
+
+def test_column_contract_fingerprint_invalid():
+    """ColumnContract with fingerprint='bogus' raises ValidationError."""
+    with pytest.raises(ValidationError) as exc_info:
+        ColumnContract.model_validate(
+            {"name": "revenue", "type": "float", "fingerprint": "bogus"}
+        )
+    assert "fingerprint" in str(exc_info.value).lower() or "bogus" in str(exc_info.value)
+
+
+# ---------------------------------------------------------------------------
+# TargetSpec.database field (Phase 4)
+# ---------------------------------------------------------------------------
+
+
+def test_target_spec_database_none():
+    """TargetSpec without database field defaults to None."""
+    t = TargetSpec.model_validate({"table": "sales.report"})
+    assert t.database is None
+
+
+def test_target_spec_database_motherduck():
+    """TargetSpec with database='md:my_db' is accepted."""
+    t = TargetSpec.model_validate({"table": "sales.report", "database": "md:my_db"})
+    assert t.database == "md:my_db"
+
+
+def test_target_spec_database_custom_path():
+    """TargetSpec with database='./custom.duckdb' is accepted."""
+    t = TargetSpec.model_validate({"table": "sales.report", "database": "./custom.duckdb"})
+    assert t.database == "./custom.duckdb"
+
+
+# ---------------------------------------------------------------------------
+# Backward compatibility
+# ---------------------------------------------------------------------------
+
+
+def test_existing_contracts_unchanged():
+    """Existing contracts without fingerprint/database fields still parse correctly."""
+    raw = {
+        "name": "legacy_contract",
+        "target": {
+            "table": "sales.report",
+            "mode": "append",
+            "connection": "local",
+            "warehouse": "duckdb",
+        },
+        "columns": [
+            {"name": "region", "type": "string"},
+            {"name": "revenue_eur", "type": "float", "min": 0.0},
+        ],
+    }
+    c = Contract.model_validate(raw)
+    assert c.name == "legacy_contract"
+    # New fields have expected defaults
+    assert c.target.database is None
+    assert c.columns[0].fingerprint == "warn"
+    assert c.columns[1].fingerprint == "warn"
