@@ -48,7 +48,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   - [x] 02-01-PLAN.md — Coercion + Recipe Engine: German locale SQL coercion, source signature, stub recipe with cache (TDD) — DONE 2026-02-28
   - [x] 02-02-PLAN.md — Validation Engine: contract-driven row-level validation with per-cell failure reporting (TDD) — DONE 2026-02-28
   - [x] 02-03-PLAN.md — Loader + Run Log: atomic DuckDB append/replace loading, run log table (TDD) — DONE 2026-02-28
-  - [ ] 02-04-PLAN.md — Pipeline + CLI: run_pipeline/validate_pipeline orchestrators, `pegel run` and `pegel validate` commands, integration tests
+  - [x] 02-04-PLAN.md — Pipeline + CLI: run_pipeline/validate_pipeline orchestrators, `pegel run` and `pegel validate` commands, integration tests — DONE 2026-02-28
 
 ### Phase 3: AI & Sandbox
 **Goal**: User gets a real AI-generated extraction recipe on first run or cache miss; every recipe executes in a sandboxed environment; recipe regeneration is transparent on failure
@@ -59,7 +59,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Recipe execution runs in an isolated in-memory DuckDB instance with import allowlist enforced and configurable time and memory limits
   3. If a cached recipe fails or produces validation errors, the system transparently regenerates via Claude without user intervention
   4. Recipes only read the designated source file; no other filesystem access is possible during execution
-**Plans**: TBD
+**Plans**: 3 plans
+  - [ ] 03-01-PLAN.md — Sandbox execution engine: in-memory DuckDB isolation, import allowlist, time limits, filesystem isolation (TDD)
+  - [ ] 03-02-PLAN.md — AI recipe generation: Claude API integration, source stats, prompt design, column mapping (TDD)
+  - [ ] 03-03-PLAN.md — Pipeline integration: wire AI + sandbox into runner, retry loop with error context, Rich spinner, metadata
 
 ### Phase 4: Fingerprinting & Observability
 **Goal**: User can detect semantic drift in incoming data against historical baselines and inspect recipe and run state via dedicated CLI commands; MotherDuck cloud storage is available
@@ -82,5 +85,5 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 |-------|----------------|--------|-----------|
 | 1. Foundation | 3/3 | Complete    | 2026-02-28 |
 | 2. Pipeline | 4/4 | Complete    | 2026-02-28 |
-| 3. AI & Sandbox | 0/TBD | Not started | - |
+| 3. AI & Sandbox | 0/3 | In progress | - |
 | 4. Fingerprinting & Observability | 0/TBD | Not started | - |
