@@ -64,8 +64,8 @@
 - [x] **CLI-01**: `pegel init` creates .pegel/ directory with managed DuckDB, contracts/ scaffold, and example contract
 - [x] **CLI-02**: `pegel run <contract> <file>` executes full pipeline: parse → recipe → execute → validate → load
 - [x] **CLI-03**: `pegel validate <contract> <file>` performs dry run: parse → recipe → execute → validate → report (no load)
-- [ ] **CLI-04**: `pegel recipe inspect <contract>` shows cached recipe code and metadata
-- [ ] **CLI-05**: `pegel status <contract>` shows contract info, recipe state, and recent run history
+- [x] **CLI-04**: `pegel recipe inspect <contract>` shows cached recipe code and metadata
+- [x] **CLI-05**: `pegel status <contract>` shows contract info, recipe state, and recent run history
 - [x] **CLI-06**: Every run is logged: timestamp, source file, contract version, recipe used (cached/new), rows in/out, pass/fail rate, drift scores
 - [x] **CLI-07**: Error messages are human-readable; no raw Python stack traces surfaced to users
 
@@ -156,8 +156,8 @@
 | CLI-01 | Phase 1 | Complete |
 | CLI-02 | Phase 2 | Complete |
 | CLI-03 | Phase 2 | Complete |
-| CLI-04 | Phase 4 | Pending |
-| CLI-05 | Phase 4 | Pending |
+| CLI-04 | Phase 4 | Complete |
+| CLI-05 | Phase 4 | Complete |
 | CLI-06 | Phase 2 | Complete |
 | CLI-07 | Phase 1 | Complete (01-02) |
 

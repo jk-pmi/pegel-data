@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Foundation** - Contract engine, DuckDB connection, Excel/CSV parsing, `pegel init`, project scaffold (completed 2026-02-28)
 - [x] **Phase 2: Pipeline** - Full `pegel run` pipeline with stub AI, type coercion, validation, run logging (completed 2026-02-28)
 - [x] **Phase 3: AI & Sandbox** - Real Claude recipe generation, recipe caching, sandboxed execution (completed 2026-03-01)
-- [ ] **Phase 4: Fingerprinting & Observability** - Drift detection, `pegel recipe inspect`, `pegel status`, MotherDuck
+- [x] **Phase 4: Fingerprinting & Observability** - Drift detection, `pegel recipe inspect`, `pegel status`, MotherDuck (completed 2026-03-01)
 
 ## Phase Details
 
@@ -89,14 +89,14 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | 1. Foundation | 3/3 | Complete    | 2026-02-28 |
 | 2. Pipeline | 4/4 | Complete    | 2026-02-28 |
 | 3. AI & Sandbox | 3/3 | Complete    | 2026-03-01 |
-| 4. Fingerprinting & Observability | 2/3 | In Progress|  |
+| 4. Fingerprinting & Observability | 3/3 | Complete   | 2026-03-01 |
 
 ### Phase 5: Make this SaaS-able (but still runnable as open source)
 
 **Goal:** [To be planned]
 **Requirements**: TBD
 **Depends on:** Phase 4
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 - [ ] TBD (run /gsd:plan-phase 5 to break down)
