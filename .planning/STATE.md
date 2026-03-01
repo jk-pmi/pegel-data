@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
-current_phase: 04-fingerprinting-and-observability
-current_plan: 04-03 (completed)
-status: planning
-last_updated: "2026-03-01T11:49:09.474Z"
+current_phase: 05-make-this-saas-able-but-still-runnable-as-open-source
+current_plan: 05-01 (completed)
+status: in-progress
+last_updated: "2026-03-01T20:21:00.000Z"
 progress:
   total_phases: 5
   completed_phases: 4
-  total_plans: 13
-  completed_plans: 13
+  total_plans: 16
+  completed_plans: 14
 ---
 
 # Session State
@@ -22,9 +22,9 @@ See: .planning/PROJECT.md
 ## Position
 
 **Milestone:** v0.1 milestone
-**Current phase:** 04-fingerprinting-and-observability
-**Current plan:** 04-03 (completed)
-**Status:** Ready to plan
+**Current phase:** 05-make-this-saas-able-but-still-runnable-as-open-source
+**Current plan:** 05-01 (completed)
+**Status:** In progress
 
 ## Decisions
 
@@ -39,6 +39,9 @@ See: .planning/PROJECT.md
 - recipe_app registered via app.add_typer(); status as top-level app.command()(_status_fn)
 - Stale detection compares compute_contract_hash vs recipe_meta.json stored hash; missing meta => "cached"
 - CLI tests patch find_pegel_dir and duckdb.connect for filesystem/DB isolation
+- Used hatchling (not uv_build) as build backend: uv_build requires __init__.py incompatible with implicit namespace packages (05-01)
+- runner.py presentation removal: drift warnings appended to ctx.warnings; validate_pipeline stores report on ctx._validation_report for CLI display (05-01)
+- Implicit namespace packages work with hatchling without __init__.py at top-level pegel/ prefix (05-01)
 
 ## Session Log
 
@@ -46,3 +49,4 @@ See: .planning/PROJECT.md
 - 2026-03-01: Executed 04-01-PLAN.md — fingerprint engine core + contract model extensions
 - 2026-03-01: Executed 04-02-PLAN.md — fingerprint drift detection wired into pipeline + reset CLI
 - 2026-03-01: Executed 04-03-PLAN.md — pegel recipe inspect + pegel status CLI commands
+- 2026-03-01: Executed 05-01-PLAN.md — uv workspace monorepo + StorageBackend Protocol + LocalBackend
