@@ -37,6 +37,7 @@ import typer
 from pegel.contracts.models import Contract
 from pegel.pipeline.ai_recipe import generate_ai_recipe
 from pegel.pipeline.context import RunContext
+from pegel.pipeline.fingerprint import check_drift, save_fingerprint_baseline
 from pegel.pipeline.loader import load_to_warehouse, write_run_log
 from pegel.pipeline.recipe import (
     compute_contract_hash,
@@ -383,6 +384,7 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
     recipe_source = "stub"
     parse_result = None
     report = None
+    drift_warnings: list[str] = []
 
     try:
         # 1. Parse
@@ -406,11 +408,23 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
                 status=spinner,
             )
 
+        # 7.5 Drift check (before load — staging table still exists)
+        drift_warnings, drift_blocked = check_drift(db, "_pegel_staging", contract)
+        if drift_blocked:
+            status_str = "failed"
+            raise RuntimeError(
+                "Drift detected in strict columns — load blocked. "
+                + "; ".join(drift_warnings)
+            )
+
         # 8. Load (only rows that passed)
         if report.pass_count > 0:
             rows_out = load_to_warehouse(db, "_pegel_staging", contract)
         else:
             rows_out = 0
+
+        # 8.5 Update fingerprint baseline (staging table still alive before finally cleanup)
+        save_fingerprint_baseline(db, contract.name, contract)
 
         # 9. Determine status
         if report.fail_count == 0:
@@ -441,6 +455,10 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
         # 11. Cleanup staging table
         db.execute("DROP TABLE IF EXISTS _pegel_staging")
 
+    # Print drift warnings as inline summary lines after the run
+    for w in drift_warnings:
+        typer.echo(w, err=True)
+
     return 0 if (report is not None and report.fail_count == 0) else 1
 
 
@@ -464,6 +482,7 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
     recipe_source = "stub"
     parse_result = None
     report = None
+    validate_drift_warnings: list[str] = []
 
     try:
         # 1. Parse
@@ -489,6 +508,9 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
 
         # 8. Print report
         _print_validation_report(report)
+
+        # 8.5 Drift check — informational only in validate mode (never blocks)
+        validate_drift_warnings, _ = check_drift(db, "_pegel_staging", contract)
 
         # 9. Determine status
         if report.fail_count == 0:
@@ -518,5 +540,9 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
 
         # 11. Cleanup staging table
         db.execute("DROP TABLE IF EXISTS _pegel_staging")
+
+    # Print drift warnings as informational summary lines after validate
+    for w in validate_drift_warnings:
+        typer.echo(w, err=True)
 
     return 0 if (report is not None and report.fail_count == 0) else 1

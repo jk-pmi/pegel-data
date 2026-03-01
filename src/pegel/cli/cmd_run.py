@@ -19,7 +19,7 @@ def run(
 
 def _run_impl(contract_name: str, source_path: Path) -> None:
     """Core run logic wrapped by run_with_error_handling."""
-    from pegel.config import find_pegel_dir, get_contracts_dir, get_db_path
+    from pegel.config import find_pegel_dir, get_contracts_dir, resolve_db_path
     from pegel.contracts.loader import load_contract
     from pegel.db.connection import ConnectionManager
     from pegel.pipeline.context import RunContext
@@ -29,7 +29,7 @@ def _run_impl(contract_name: str, source_path: Path) -> None:
     contract_dir = get_contracts_dir(pegel_dir) / contract_name
     contract = load_contract(contract_dir / "contract.yaml")
 
-    with ConnectionManager(get_db_path(pegel_dir)) as conn:
+    with ConnectionManager(resolve_db_path(pegel_dir, contract)) as conn:
         ctx = RunContext(
             pegel_dir=pegel_dir,
             db_connection=conn,

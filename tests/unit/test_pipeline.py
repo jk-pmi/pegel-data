@@ -646,3 +646,134 @@ class TestRetryOnValidationFailure:
         # Should mention validation failure with column info
         assert "region" in kwargs["error_message"].lower() or "validation" in kwargs["error_message"].lower()
         db.close()
+
+
+# ---------------------------------------------------------------------------
+# Fingerprint integration tests
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def strict_contract_dict(sample_contract_dict):
+    """Contract variant with region column set to strict fingerprint mode."""
+    d = {**sample_contract_dict, "columns": [
+        {**col, "fingerprint": "strict"} if col["name"] == "region" else col
+        for col in sample_contract_dict["columns"]
+    ]}
+    return d
+
+
+@pytest.fixture
+def strict_contract(strict_contract_dict):
+    return Contract.model_validate(strict_contract_dict)
+
+
+@pytest.fixture
+def tmp_pegel_dir_strict(tmp_path, strict_contract_dict):
+    """Create a complete .pegel/ directory with the strict fingerprint contract."""
+    import yaml as _yaml
+
+    pegel_dir = tmp_path / ".pegel"
+    pegel_dir.mkdir()
+    contracts_dir = pegel_dir / "contracts"
+    contracts_dir.mkdir()
+    contract_dir = contracts_dir / "monthly_sales_report"
+    contract_dir.mkdir()
+
+    yaml_str = _yaml.dump(strict_contract_dict, default_flow_style=False)
+    (contract_dir / "contract.yaml").write_text(yaml_str)
+
+    return pegel_dir
+
+
+class TestFingerprintIntegration:
+    """Integration tests for fingerprint drift detection wired into run_pipeline."""
+
+    def test_run_pipeline_first_run_no_drift(self, tmp_pegel_dir, sample_csv, sample_contract):
+        """First run has no baseline — check_drift returns ([], False), no warnings."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        result = run_pipeline(ctx, sample_contract, sample_csv)
+
+        # First run must succeed — no baseline means no drift
+        assert result == 0
+        db.close()
+
+    def test_run_pipeline_saves_fingerprint(self, tmp_pegel_dir, sample_csv, sample_contract):
+        """After a successful run, pegel_fingerprints has rows for each non-off column."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        run_pipeline(ctx, sample_contract, sample_csv)
+
+        rows = db.execute(
+            "SELECT column_name FROM pegel_fingerprints WHERE contract_name = 'monthly_sales_report'"
+        ).fetchall()
+        col_names = {r[0] for r in rows}
+
+        # All 4 columns default to fingerprint="warn" so all should be recorded
+        assert col_names == {"region", "revenue_eur", "report_date", "sales_rep"}
+        db.close()
+
+    def test_run_pipeline_drift_warn_loads_and_warns(
+        self, tmp_pegel_dir, sample_csv, sample_contract, tmp_path
+    ):
+        """Second run with extreme cardinality drift: warns but still loads (warn mode)."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        # First run — establish baseline with 2 distinct regions
+        run_pipeline(ctx, sample_contract, sample_csv)
+
+        # Second run — many more distinct regions (>50% cardinality change)
+        drifted_csv = tmp_path / "drifted.csv"
+        drifted_csv.write_text(
+            "region;revenue_eur;report_date;sales_rep\n"
+            + "\n".join(
+                f"Region{i};1.000,00;15.03.2024;Rep{i}" for i in range(20)
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        result = run_pipeline(ctx, sample_contract, drifted_csv)
+
+        # warn mode — should still succeed (exit 0) and load rows
+        assert result == 0
+
+        # Fingerprint baseline updated — check rows loaded
+        rows_out = db.execute("SELECT SUM(rows_out) FROM pegel_runs").fetchone()[0]
+        assert rows_out > 0
+        db.close()
+
+    def test_run_pipeline_drift_strict_blocks(
+        self, tmp_pegel_dir_strict, sample_csv, strict_contract, tmp_path
+    ):
+        """Second run with cardinality drift in strict column blocks the load."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir_strict, db, "monthly_sales_report")
+
+        # First run — establish baseline
+        run_pipeline(ctx, strict_contract, sample_csv)
+
+        # Second run — drastic cardinality change in 'region' (strict mode)
+        drifted_csv = tmp_path / "drifted_strict.csv"
+        drifted_csv.write_text(
+            "region;revenue_eur;report_date;sales_rep\n"
+            + "\n".join(
+                f"Region{i};1.000,00;15.03.2024;Rep{i}" for i in range(20)
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        with pytest.raises(RuntimeError, match="Drift detected in strict columns"):
+            run_pipeline(ctx, strict_contract, drifted_csv)
+
+        # Status in run log for second run should be "failed"
+        rows = db.execute(
+            "SELECT status FROM pegel_runs ORDER BY rowid DESC LIMIT 1"
+        ).fetchall()
+        assert rows[0][0] == "failed"
+        db.close()
