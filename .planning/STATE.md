@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 current_phase: 05-make-this-saas-able-but-still-runnable-as-open-source
-current_plan: 05-01 (completed)
-status: in-progress
-last_updated: "2026-03-01T20:21:00.000Z"
+current_plan: 05-02 (completed)
+status: executing
+last_updated: "2026-03-01T20:30:37.783Z"
 progress:
   total_phases: 5
   completed_phases: 4
   total_plans: 16
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Session State
@@ -23,7 +23,7 @@ See: .planning/PROJECT.md
 
 **Milestone:** v0.1 milestone
 **Current phase:** 05-make-this-saas-able-but-still-runnable-as-open-source
-**Current plan:** 05-01 (completed)
+**Current plan:** 05-02 (completed)
 **Status:** In progress
 
 ## Decisions
@@ -42,6 +42,8 @@ See: .planning/PROJECT.md
 - Used hatchling (not uv_build) as build backend: uv_build requires __init__.py incompatible with implicit namespace packages (05-01)
 - runner.py presentation removal: drift warnings appended to ctx.warnings; validate_pipeline stores report on ctx._validation_report for CLI display (05-01)
 - Implicit namespace packages work with hatchling without __init__.py at top-level pegel/ prefix (05-01)
+- [Phase 05]: ctx.backend=None backward compatibility: all backend-path code paths preserved alongside direct-import fallbacks so existing tests need no modification
+- [Phase 05]: LocalBackend injection pattern: CLI constructs LocalBackend and passes to RunContext.backend; runner delegates all I/O through ctx.backend (05-02)
 
 ## Session Log
 
@@ -50,3 +52,4 @@ See: .planning/PROJECT.md
 - 2026-03-01: Executed 04-02-PLAN.md — fingerprint drift detection wired into pipeline + reset CLI
 - 2026-03-01: Executed 04-03-PLAN.md — pegel recipe inspect + pegel status CLI commands
 - 2026-03-01: Executed 05-01-PLAN.md — uv workspace monorepo + StorageBackend Protocol + LocalBackend
+- 2026-03-01: Executed 05-02-PLAN.md — wire LocalBackend into runner.py and all CLI commands
