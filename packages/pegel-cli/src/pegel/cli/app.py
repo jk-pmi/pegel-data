@@ -22,7 +22,7 @@ from typing import Any, Callable, Optional
 
 import typer
 
-from pegel import __version__
+from pegel._version import __version__
 from pegel.config import PegelNotFoundError
 
 # ---------------------------------------------------------------------------

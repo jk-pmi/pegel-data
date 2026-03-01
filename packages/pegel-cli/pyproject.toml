@@ -1,0 +1,23 @@
+[project]
+name = "pegel"
+version = "0.1.0"
+description = "CLI for contract-first Excel/CSV to DuckDB ingestion."
+requires-python = ">=3.11"
+dependencies = [
+    "pegel-core",
+    "rich>=14.3.3",
+    "typer>=0.24.1",
+]
+
+[tool.uv.sources]
+pegel-core = { workspace = true }
+
+[project.scripts]
+pegel = "pegel.cli.app:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pegel"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

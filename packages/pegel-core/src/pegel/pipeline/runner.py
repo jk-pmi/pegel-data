@@ -23,6 +23,10 @@ validate_pipeline(ctx, contract, source_path) -> int
 Both return 0 on success (no validation failures), 1 if any rows fail validation.
 Both write a run log entry to pegel_runs.
 Staging table (_pegel_staging) is always cleaned up in a finally block.
+
+NOTE: pegel-core has NO dependency on typer or rich. All presentation (Rich
+tables, status spinners, typer.echo) is the responsibility of pegel-cli.
+Drift warnings are appended to ctx.warnings; the CLI caller displays them.
 """
 
 from __future__ import annotations
@@ -31,8 +35,6 @@ import datetime
 import os
 from pathlib import Path
 from uuid import uuid4
-
-import typer
 
 from pegel.contracts.models import Contract
 from pegel.pipeline.ai_recipe import generate_ai_recipe
@@ -195,7 +197,7 @@ def _execute_with_retry(
     max_attempts:
         Maximum number of execution attempts. Default: 3.
     status:
-        Optional Rich Status object for spinner updates.
+        Optional Rich Status object for spinner updates (injected by CLI layer).
 
     Returns
     -------
@@ -322,43 +324,6 @@ def _execute_with_retry(
     raise RuntimeError(f"All {max_attempts} recipe generation attempts failed.")
 
 
-def _print_validation_report(report) -> None:
-    """Print a Rich table of validation results to stdout."""
-    from rich.console import Console
-    from rich.table import Table
-
-    table = Table(title="Validation Report")
-    table.add_column("Row", style="dim", justify="right")
-    table.add_column("Status")
-    table.add_column("Violations")
-
-    # Build per-row violation map
-    violation_map: dict[int, list[str]] = {}
-    for v in report.violations:
-        row_num = v["row"]
-        violation_map.setdefault(row_num, []).append(f"{v['column']}: {v['violation']}")
-
-    displayed = 0
-    for row_num in range(1, report.total_rows + 1):
-        if displayed >= 50:
-            break
-        viols = violation_map.get(row_num, [])
-        if viols:
-            table.add_row(str(row_num), "[red]FAIL[/red]", "; ".join(viols))
-        else:
-            table.add_row(str(row_num), "[green]PASS[/green]", "")
-        displayed += 1
-
-    Console().print(table)
-
-    if report.total_rows > 50:
-        typer.echo(f"(Showing first 50 of {report.total_rows} rows)")
-
-    typer.echo(
-        f"{report.pass_count}/{report.total_rows} rows passed ({report.pass_rate:.1%})"
-    )
-
-
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -369,10 +334,10 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
 
     Returns 0 if all rows pass validation, 1 if any rows fail.
     Always writes a run log entry and cleans up the staging table.
-    """
-    from rich.console import Console
-    from rich.status import Status
 
+    Drift warnings are appended to ctx.warnings. The CLI caller is responsible
+    for displaying them (using typer.echo or similar).
+    """
     db = ctx.db_connection
     contract_dir = _get_contract_dir(ctx)
 
@@ -386,27 +351,30 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
     report = None
     drift_warnings: list[str] = []
 
+    # Try to get a CLI status spinner from the caller via ctx.
+    # The CLI layer injects a Rich status object if desired; core ignores it if absent.
+    status = getattr(ctx, "_status", None)
+
     try:
         # 1. Parse
         parse_result = _parse_source(source_path, db)
 
-        with Console().status("Generating recipe...") as spinner:
-            # 2-4. Recipe (signature + hash + cache check + generate if needed)
-            recipe_code, recipe_source, _column_mapping = _get_or_create_recipe(
-                contract_dir, parse_result, contract, db, source_path
-            )
+        # 2-4. Recipe (signature + hash + cache check + generate if needed)
+        recipe_code, recipe_source, _column_mapping = _get_or_create_recipe(
+            contract_dir, parse_result, contract, db, source_path
+        )
 
-            # 5-7. Execute via sandbox + validate with retry
-            recipe_source, report = _execute_with_retry(
-                contract_dir,
-                recipe_code,
-                recipe_source,
-                source_path,
-                contract,
-                ctx,
-                parse_result,
-                status=spinner,
-            )
+        # 5-7. Execute via sandbox + validate with retry
+        recipe_source, report = _execute_with_retry(
+            contract_dir,
+            recipe_code,
+            recipe_source,
+            source_path,
+            contract,
+            ctx,
+            parse_result,
+            status=status,
+        )
 
         # 7.5 Drift check (before load — staging table still exists)
         drift_warnings, drift_blocked = check_drift(db, "_pegel_staging", contract)
@@ -455,9 +423,8 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
         # 11. Cleanup staging table
         db.execute("DROP TABLE IF EXISTS _pegel_staging")
 
-    # Print drift warnings as inline summary lines after the run
-    for w in drift_warnings:
-        typer.echo(w, err=True)
+    # Accumulate drift warnings in ctx.warnings for the CLI to display
+    ctx.warnings.extend(drift_warnings)
 
     return 0 if (report is not None and report.fail_count == 0) else 1
 
@@ -465,13 +432,13 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
 def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
     """Dry-run pipeline: parse -> recipe -> sandbox -> validate -> log (no load).
 
-    Prints a Rich table showing per-row pass/fail status.
     Returns 0 if all rows pass validation, 1 if any rows fail.
     Always writes a run log entry with mode="validate" and rows_out=0.
-    """
-    from rich.console import Console
-    from rich.status import Status
 
+    The validation report is returned as the second element of the tuple via
+    ctx._validation_report (set before return). The CLI layer reads this to
+    print the Rich table. Drift warnings are appended to ctx.warnings.
+    """
     db = ctx.db_connection
     contract_dir = _get_contract_dir(ctx)
 
@@ -484,30 +451,28 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
     report = None
     validate_drift_warnings: list[str] = []
 
+    status = getattr(ctx, "_status", None)
+
     try:
         # 1. Parse
         parse_result = _parse_source(source_path, db)
 
-        with Console().status("Generating recipe...") as spinner:
-            # 2-4. Recipe
-            recipe_code, recipe_source, _column_mapping = _get_or_create_recipe(
-                contract_dir, parse_result, contract, db, source_path
-            )
+        # 2-4. Recipe
+        recipe_code, recipe_source, _column_mapping = _get_or_create_recipe(
+            contract_dir, parse_result, contract, db, source_path
+        )
 
-            # 5-7. Execute via sandbox + validate with retry
-            recipe_source, report = _execute_with_retry(
-                contract_dir,
-                recipe_code,
-                recipe_source,
-                source_path,
-                contract,
-                ctx,
-                parse_result,
-                status=spinner,
-            )
-
-        # 8. Print report
-        _print_validation_report(report)
+        # 5-7. Execute via sandbox + validate with retry
+        recipe_source, report = _execute_with_retry(
+            contract_dir,
+            recipe_code,
+            recipe_source,
+            source_path,
+            contract,
+            ctx,
+            parse_result,
+            status=status,
+        )
 
         # 8.5 Drift check — informational only in validate mode (never blocks)
         validate_drift_warnings, _ = check_drift(db, "_pegel_staging", contract)
@@ -541,8 +506,8 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
         # 11. Cleanup staging table
         db.execute("DROP TABLE IF EXISTS _pegel_staging")
 
-    # Print drift warnings as informational summary lines after validate
-    for w in validate_drift_warnings:
-        typer.echo(w, err=True)
+    # Store report on ctx for CLI to display, accumulate warnings
+    ctx._validation_report = report  # type: ignore[attr-defined]
+    ctx.warnings.extend(validate_drift_warnings)
 
     return 0 if (report is not None and report.fail_count == 0) else 1
