@@ -17,7 +17,6 @@ from pathlib import Path
 import duckdb
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Protocol existence and structure
 # ---------------------------------------------------------------------------
@@ -267,7 +266,7 @@ def test_local_backend_save_and_load_recipe(tmp_path: Path) -> None:
 
 
 def test_local_backend_save_and_load_fingerprint(tmp_path: Path) -> None:
-    """LocalBackend.save_fingerprint() and load_fingerprint_baseline() round-trip correctly."""
+    """LocalBackend.save_fingerprint() and load_fingerprint_baseline() round-trip."""
     from unittest.mock import MagicMock
 
     from pegel.backend import LocalBackend
@@ -282,7 +281,7 @@ def test_local_backend_save_and_load_fingerprint(tmp_path: Path) -> None:
         # Create a mock contract for save_fingerprint_baseline
         mock_contract = MagicMock()
         mock_contract.name = "test_contract"
-        mock_contract.columns = []  # No columns means save is a no-op (table still created)
+        mock_contract.columns = []  # No columns — save is a no-op (table still created)
 
         # Ensure fingerprint table exists before loading
         conn.execute("""
@@ -303,7 +302,8 @@ def test_local_backend_save_and_load_fingerprint(tmp_path: Path) -> None:
         conn.execute(
             """
             INSERT INTO pegel_fingerprints
-            (contract_name, column_name, null_rate, cardinality, detected_format, row_count, captured_at)
+            (contract_name, column_name, null_rate, cardinality,
+             detected_format, row_count, captured_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             ["test_contract", "col_a", 0.0, 10, "text", 100,
@@ -332,7 +332,6 @@ def test_run_context_backend_field() -> None:
     from unittest.mock import MagicMock
 
     import duckdb
-
     from pegel.pipeline.context import RunContext
 
     conn = duckdb.connect(":memory:")
@@ -389,7 +388,7 @@ class MockBackend:
         return self._contracts_dir
 
     def write_run_log(self, entry) -> None:
-        # Also persist to the DuckDB in-memory connection (for assertions via ctx.db_connection)
+        # Also persist to DuckDB connection (for assertions via ctx.db_connection)
         from pegel.pipeline.loader import write_run_log
         write_run_log(
             self._conn,
@@ -420,8 +419,11 @@ class MockBackend:
         from pegel.pipeline.recipe import save_recipe
         save_recipe(contract_dir, recipe_code, meta)
 
-    def load_cached_recipe(self, contract_dir: Path, source_sig: str, contract_hash: str):
+    def load_cached_recipe(
+        self, contract_dir: Path, source_sig: str, contract_hash: str
+    ):
         from pegel.pipeline.recipe import load_cached_recipe
+
         return load_cached_recipe(contract_dir, source_sig, contract_hash)
 
     def close(self) -> None:
@@ -477,6 +479,7 @@ def test_mock_backend_get_contract_dir(tmp_path: Path) -> None:
 def test_mock_backend_write_run_log(tmp_path: Path) -> None:
     """MockBackend stores run log entries in .run_logs list."""
     import datetime
+
     from pegel.backend import RunLogEntry
 
     backend = MockBackend(tmp_path)
@@ -508,7 +511,9 @@ def test_mock_backend_save_and_load_recipe(tmp_path: Path) -> None:
     backend = MockBackend(tmp_path)
     try:
         contract_dir = backend.get_contract_dir("sales")
-        recipe_code = "def preflight(source_path, db): return {'ok': True, 'headers': []}\n"
+        recipe_code = (
+            "def preflight(source_path, db): return {'ok': True, 'headers': []}\n"
+        )
         meta = {
             "source_signature": "sig123",
             "contract_hash": "hash456",
@@ -549,7 +554,8 @@ def test_mock_backend_save_and_load_fingerprint(tmp_path: Path) -> None:
         conn.execute(
             """
             INSERT INTO pegel_fingerprints
-            (contract_name, column_name, null_rate, cardinality, detected_format, row_count, captured_at)
+            (contract_name, column_name, null_rate, cardinality,
+             detected_format, row_count, captured_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             ["test_contract", "col_a", 0.0, 10, "text", 100,
@@ -571,8 +577,8 @@ def test_mock_backend_save_and_load_fingerprint(tmp_path: Path) -> None:
 
 def test_namespace_package_smoke() -> None:
     """Both pegel.pipeline.runner and pegel.cli.app are importable in same test."""
-    from pegel.pipeline.runner import run_pipeline
     from pegel.cli.app import app
+    from pegel.pipeline.runner import run_pipeline
 
     assert callable(run_pipeline)
     assert app is not None
@@ -608,8 +614,6 @@ def test_core_no_cli_import() -> None:
 def _make_dual_backend_params(tmp_path_factory):
     """Factory for backend fixture — creates LocalBackend and MockBackend setups."""
     import yaml
-    from pegel.backend import LocalBackend
-    from pegel.pipeline.context import RunContext
 
     sample_contract_dict = {
         "name": "sales_dual",
