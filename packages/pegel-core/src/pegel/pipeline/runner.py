@@ -58,7 +58,14 @@ from pegel.pipeline.validate import validate
 
 
 def _get_contract_dir(ctx: RunContext) -> Path:
-    """Resolve contract directory from RunContext."""
+    """Resolve contract directory from RunContext.
+
+    When ctx.backend is set, delegates to ctx.backend.get_contract_dir() for
+    backend-agnostic directory resolution. Falls back to direct config lookup
+    for backward compatibility when ctx.backend is None.
+    """
+    if ctx.backend is not None:
+        return ctx.backend.get_contract_dir(ctx.contract_name or "")
     from pegel.config import get_contracts_dir
 
     contracts_dir = get_contracts_dir(ctx.pegel_dir)
@@ -84,12 +91,17 @@ def _get_or_create_recipe(
     contract: Contract,
     db,
     source_path: Path,
+    backend=None,
 ) -> tuple[object, str, dict]:
     """Load cached recipe or generate + save, then return (code, recipe_source, column_mapping).
 
     On cache miss:
     - If ANTHROPIC_API_KEY is set: calls generate_ai_recipe for AI-based generation
     - Otherwise: falls back to generate_stub_recipe
+
+    When backend is provided, recipe cache checks and saves are delegated to
+    the backend. When backend is None, the direct filesystem functions are used
+    (backward compatible path).
 
     Returns
     -------
@@ -102,7 +114,11 @@ def _get_or_create_recipe(
     contract_hash = compute_contract_hash(contract)
 
     # Check cache first — return (code, "cached", {}) on hit
-    recipe_mod = load_cached_recipe(contract_dir, source_sig, contract_hash)
+    if backend is not None:
+        recipe_mod = backend.load_cached_recipe(contract_dir, source_sig, contract_hash)
+    else:
+        recipe_mod = load_cached_recipe(contract_dir, source_sig, contract_hash)
+
     if recipe_mod is not None:
         # Read the raw code for sandbox execution
         recipe_path = contract_dir / "recipe.py"
@@ -134,7 +150,11 @@ def _get_or_create_recipe(
     if column_mapping:
         meta["column_mapping"] = column_mapping
 
-    save_recipe(contract_dir, code, meta)
+    if backend is not None:
+        backend.save_recipe(contract_dir, code, meta)
+    else:
+        save_recipe(contract_dir, code, meta)
+
     return code, recipe_source, column_mapping
 
 
@@ -171,6 +191,7 @@ def _execute_with_retry(
     *,
     max_attempts: int = 3,
     status=None,
+    backend=None,
 ) -> tuple[str, object]:
     """Execute recipe via sandbox with retry on failure.
 
@@ -198,6 +219,8 @@ def _execute_with_retry(
         Maximum number of execution attempts. Default: 3.
     status:
         Optional Rich Status object for spinner updates (injected by CLI layer).
+    backend:
+        Optional StorageBackend instance for recipe save delegation.
 
     Returns
     -------
@@ -315,7 +338,11 @@ def _execute_with_retry(
         }
         if column_mapping:
             meta["column_mapping"] = column_mapping
-        save_recipe(contract_dir, retry_code, meta)
+
+        if backend is not None:
+            backend.save_recipe(contract_dir, retry_code, meta)
+        else:
+            save_recipe(contract_dir, retry_code, meta)
 
         current_code = retry_code
         current_source = retry_source
@@ -337,9 +364,14 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
 
     Drift warnings are appended to ctx.warnings. The CLI caller is responsible
     for displaying them (using typer.echo or similar).
+
+    When ctx.backend is set, all I/O (run log, fingerprint, recipe cache) is
+    delegated to the backend. When ctx.backend is None, the legacy direct-import
+    path is used (backward compatible).
     """
     db = ctx.db_connection
     contract_dir = _get_contract_dir(ctx)
+    backend = ctx.backend
 
     # Drop staging table before extract (Pitfall 4 prevention)
     db.execute("DROP TABLE IF EXISTS _pegel_staging")
@@ -361,7 +393,7 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
 
         # 2-4. Recipe (signature + hash + cache check + generate if needed)
         recipe_code, recipe_source, _column_mapping = _get_or_create_recipe(
-            contract_dir, parse_result, contract, db, source_path
+            contract_dir, parse_result, contract, db, source_path, backend=backend
         )
 
         # 5-7. Execute via sandbox + validate with retry
@@ -374,6 +406,7 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
             ctx,
             parse_result,
             status=status,
+            backend=backend,
         )
 
         # 7.5 Drift check (before load — staging table still exists)
@@ -392,7 +425,10 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
             rows_out = 0
 
         # 8.5 Update fingerprint baseline (staging table still alive before finally cleanup)
-        save_fingerprint_baseline(db, contract.name, contract)
+        if backend is not None:
+            backend.save_fingerprint(contract.name, contract)
+        else:
+            save_fingerprint_baseline(db, contract.name, contract)
 
         # 9. Determine status
         if report.fail_count == 0:
@@ -404,21 +440,47 @@ def run_pipeline(ctx: RunContext, contract: Contract, source_path: Path) -> int:
 
     finally:
         # 10. Write run log
-        write_run_log(
-            db,
-            uuid4().hex,
-            str(source_path),
-            contract.name,
-            contract.version,
-            recipe_source,
-            "run",
-            parse_result.row_count if parse_result else 0,
-            rows_out,
-            report.pass_count if report else 0,
-            report.fail_count if report else 0,
-            report.pass_rate if report else 0.0,
-            status_str,
-        )
+        run_id = uuid4().hex
+        rows_in = parse_result.row_count if parse_result else 0
+        pass_count = report.pass_count if report else 0
+        fail_count = report.fail_count if report else 0
+        pass_rate = report.pass_rate if report else 0.0
+
+        if backend is not None:
+            from pegel.backend import RunLogEntry
+
+            entry = RunLogEntry(
+                run_id=run_id,
+                run_at=datetime.datetime.now(datetime.timezone.utc),
+                source_path=str(source_path),
+                contract_name=contract.name,
+                contract_version=contract.version,
+                recipe_source=recipe_source,
+                mode="run",
+                rows_in=rows_in,
+                rows_out=rows_out,
+                pass_count=pass_count,
+                fail_count=fail_count,
+                pass_rate=pass_rate,
+                status=status_str,
+            )
+            backend.write_run_log(entry)
+        else:
+            write_run_log(
+                db,
+                run_id,
+                str(source_path),
+                contract.name,
+                contract.version,
+                recipe_source,
+                "run",
+                rows_in,
+                rows_out,
+                pass_count,
+                fail_count,
+                pass_rate,
+                status_str,
+            )
 
         # 11. Cleanup staging table
         db.execute("DROP TABLE IF EXISTS _pegel_staging")
@@ -438,9 +500,14 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
     The validation report is returned as the second element of the tuple via
     ctx._validation_report (set before return). The CLI layer reads this to
     print the Rich table. Drift warnings are appended to ctx.warnings.
+
+    When ctx.backend is set, all I/O (run log, recipe cache) is delegated to
+    the backend. When ctx.backend is None, the legacy direct-import path is
+    used (backward compatible).
     """
     db = ctx.db_connection
     contract_dir = _get_contract_dir(ctx)
+    backend = ctx.backend
 
     # Drop staging table before extract (Pitfall 4 prevention)
     db.execute("DROP TABLE IF EXISTS _pegel_staging")
@@ -459,7 +526,7 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
 
         # 2-4. Recipe
         recipe_code, recipe_source, _column_mapping = _get_or_create_recipe(
-            contract_dir, parse_result, contract, db, source_path
+            contract_dir, parse_result, contract, db, source_path, backend=backend
         )
 
         # 5-7. Execute via sandbox + validate with retry
@@ -472,6 +539,7 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
             ctx,
             parse_result,
             status=status,
+            backend=backend,
         )
 
         # 8.5 Drift check — informational only in validate mode (never blocks)
@@ -487,21 +555,47 @@ def validate_pipeline(ctx: RunContext, contract: Contract, source_path: Path) ->
 
     finally:
         # 10. Write run log (mode=validate, rows_out=0)
-        write_run_log(
-            db,
-            uuid4().hex,
-            str(source_path),
-            contract.name,
-            contract.version,
-            recipe_source,
-            "validate",
-            parse_result.row_count if parse_result else 0,
-            0,
-            report.pass_count if report else 0,
-            report.fail_count if report else 0,
-            report.pass_rate if report else 0.0,
-            status_str,
-        )
+        run_id = uuid4().hex
+        rows_in = parse_result.row_count if parse_result else 0
+        pass_count = report.pass_count if report else 0
+        fail_count = report.fail_count if report else 0
+        pass_rate = report.pass_rate if report else 0.0
+
+        if backend is not None:
+            from pegel.backend import RunLogEntry
+
+            entry = RunLogEntry(
+                run_id=run_id,
+                run_at=datetime.datetime.now(datetime.timezone.utc),
+                source_path=str(source_path),
+                contract_name=contract.name,
+                contract_version=contract.version,
+                recipe_source=recipe_source,
+                mode="validate",
+                rows_in=rows_in,
+                rows_out=0,
+                pass_count=pass_count,
+                fail_count=fail_count,
+                pass_rate=pass_rate,
+                status=status_str,
+            )
+            backend.write_run_log(entry)
+        else:
+            write_run_log(
+                db,
+                run_id,
+                str(source_path),
+                contract.name,
+                contract.version,
+                recipe_source,
+                "validate",
+                rows_in,
+                0,
+                pass_count,
+                fail_count,
+                pass_rate,
+                status_str,
+            )
 
         # 11. Cleanup staging table
         db.execute("DROP TABLE IF EXISTS _pegel_staging")
