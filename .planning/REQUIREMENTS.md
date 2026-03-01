@@ -47,14 +47,14 @@
 - [x] **VALD-01**: System validates output against contract: column presence, type match, nullability, value constraints
 - [x] **VALD-02**: Validation produces row-level pass/fail report with specific failure reasons per cell
 - [x] **VALD-03**: User can preview first N rows with validation status before loading (via pegel validate)
-- [ ] **VALD-04**: System maintains column fingerprints (value distributions, format patterns, cardinality, null rates)
-- [ ] **VALD-05**: System compares incoming data against stored fingerprints and flags deviations beyond configurable thresholds
-- [ ] **VALD-06**: User can configure fingerprint mode per column: strict (block), warn (flag but load), off (skip)
+- [x] **VALD-04**: System maintains column fingerprints (value distributions, format patterns, cardinality, null rates)
+- [x] **VALD-05**: System compares incoming data against stored fingerprints and flags deviations beyond configurable thresholds
+- [x] **VALD-06**: User can configure fingerprint mode per column: strict (block), warn (flag but load), off (skip)
 
 ### Warehouse & Loading
 
 - [x] **LOAD-01**: System writes validated data to a local DuckDB .duckdb file
-- [ ] **LOAD-02**: System supports MotherDuck connection for cloud DuckDB
+- [x] **LOAD-02**: System supports MotherDuck connection for cloud DuckDB
 - [x] **LOAD-03**: User can choose append or replace mode per contract
 - [x] **LOAD-04**: System manages a default .pegel/data.duckdb file; user can optionally specify an external DuckDB path or MotherDuck connection
 - [x] **LOAD-05**: Loading is atomic — failed loads never corrupt existing warehouse data
@@ -145,11 +145,11 @@
 | VALD-01 | Phase 2 | Complete |
 | VALD-02 | Phase 2 | Complete |
 | VALD-03 | Phase 2 | Complete |
-| VALD-04 | Phase 4 | Pending |
-| VALD-05 | Phase 4 | Pending |
-| VALD-06 | Phase 4 | Pending |
+| VALD-04 | Phase 4 | Complete |
+| VALD-05 | Phase 4 | Complete |
+| VALD-06 | Phase 4 | Complete |
 | LOAD-01 | Phase 1 | Complete (01-02) |
-| LOAD-02 | Phase 4 | Pending |
+| LOAD-02 | Phase 4 | Complete |
 | LOAD-03 | Phase 2 | Complete |
 | LOAD-04 | Phase 1 | Complete (01-02) |
 | LOAD-05 | Phase 2 | Complete |
