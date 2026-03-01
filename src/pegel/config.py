@@ -66,3 +66,26 @@ def get_contracts_dir(pegel_dir: Path) -> Path:
         Path to contracts/ inside pegel_dir.
     """
     return pegel_dir / "contracts"
+
+
+def resolve_db_path(pegel_dir: Path, contract: "Contract") -> "str | Path":
+    """Return the DuckDB connection string or path for the given contract.
+
+    If contract.target.database is set, that value is returned as-is (supports
+    MotherDuck `md:...` strings and arbitrary custom paths). Otherwise, the
+    default local DuckDB file inside pegel_dir is returned.
+
+    Args:
+        pegel_dir: The .pegel/ directory Path.
+        contract: The loaded Contract definition.
+
+    Returns:
+        A string (for MotherDuck / custom paths) or Path (for local DuckDB).
+    """
+    # Inline import to avoid circular imports (Contract imports from models,
+    # which does not import from config).
+    from pegel.contracts.models import Contract  # noqa: F401 — import for type reference
+
+    if contract.target.database:
+        return contract.target.database
+    return get_db_path(pegel_dir)

@@ -94,6 +94,8 @@ class TargetSpec(BaseModel):
     mode: str = "append"  # append | replace
     connection: str = "local"
     warehouse: str = "duckdb"
+    # Optional target database override (Phase 4): md:... for MotherDuck or custom path
+    database: Optional[str] = None
 
 
 class Contract(BaseModel):
