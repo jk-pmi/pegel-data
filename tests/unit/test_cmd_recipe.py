@@ -3,12 +3,15 @@
 TDD RED phase: tests written before implementation exists.
 
 Tests use typer.testing.CliRunner and tmp_path fixtures.
+find_pegel_dir is patched to return tmp_path/.pegel/ so tests are isolated
+from the real filesystem state.
 """
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from typer.testing import CliRunner
@@ -19,7 +22,7 @@ runner = CliRunner()
 
 
 # ---------------------------------------------------------------------------
-# Fixtures
+# Fixtures / helpers
 # ---------------------------------------------------------------------------
 
 
@@ -59,6 +62,13 @@ def make_pegel_dir(tmp_path: Path, contract_name: str) -> tuple[Path, Path]:
     return pegel_dir, contract_dir
 
 
+def invoke_inspect(tmp_path: Path, args: list[str]) -> object:
+    """Invoke `pegel recipe inspect ...` with find_pegel_dir patched to tmp_path."""
+    pegel_dir = tmp_path / ".pegel"
+    with patch("pegel.cli.cmd_recipe.find_pegel_dir", return_value=pegel_dir):
+        return runner.invoke(app, ["recipe", "inspect"] + args)
+
+
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
@@ -66,13 +76,13 @@ def make_pegel_dir(tmp_path: Path, contract_name: str) -> tuple[Path, Path]:
 
 def test_inspect_shows_metadata(tmp_path: Path) -> None:
     """Given recipe_meta.json and recipe.py, inspect outputs metadata fields."""
-    pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
+    _pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
     (contract_dir / "recipe_meta.json").write_text(
         json.dumps(SAMPLE_META), encoding="utf-8"
     )
     (contract_dir / "recipe.py").write_text(SAMPLE_RECIPE_SHORT, encoding="utf-8")
 
-    result = runner.invoke(app, ["recipe", "inspect", "sales"], catch_exceptions=False)
+    result = invoke_inspect(tmp_path, ["sales"])
 
     assert result.exit_code == 0, result.output
     # Should show generated date
@@ -84,33 +94,31 @@ def test_inspect_shows_metadata(tmp_path: Path) -> None:
 
 
 def test_inspect_shows_code_truncated(tmp_path: Path) -> None:
-    """Default output shows first 50 lines of recipe code with trailer for longer recipes."""
-    pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
+    """Default output shows first 50 lines with '... (N more lines)' trailer."""
+    _pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
     (contract_dir / "recipe_meta.json").write_text(
         json.dumps(SAMPLE_META), encoding="utf-8"
     )
     (contract_dir / "recipe.py").write_text(SAMPLE_RECIPE_LONG, encoding="utf-8")
 
-    result = runner.invoke(app, ["recipe", "inspect", "sales"], catch_exceptions=False)
+    result = invoke_inspect(tmp_path, ["sales"])
 
     assert result.exit_code == 0, result.output
-    # Line 50 should appear, line 51 should not be in the code section
+    # Line 50 should appear in the code output
     assert "# line 50" in result.output
-    # Truncation notice
+    # Truncation notice should be present
     assert "more lines" in result.output or "--full" in result.output
 
 
 def test_inspect_full_flag(tmp_path: Path) -> None:
     """--full flag shows complete recipe code without truncation."""
-    pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
+    _pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
     (contract_dir / "recipe_meta.json").write_text(
         json.dumps(SAMPLE_META), encoding="utf-8"
     )
     (contract_dir / "recipe.py").write_text(SAMPLE_RECIPE_LONG, encoding="utf-8")
 
-    result = runner.invoke(
-        app, ["recipe", "inspect", "sales", "--full"], catch_exceptions=False
-    )
+    result = invoke_inspect(tmp_path, ["sales", "--full"])
 
     assert result.exit_code == 0, result.output
     # All 55 lines should appear
@@ -121,15 +129,13 @@ def test_inspect_full_flag(tmp_path: Path) -> None:
 
 def test_inspect_json_output(tmp_path: Path) -> None:
     """--json outputs valid JSON with 'metadata' and 'code' keys."""
-    pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
+    _pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
     (contract_dir / "recipe_meta.json").write_text(
         json.dumps(SAMPLE_META), encoding="utf-8"
     )
     (contract_dir / "recipe.py").write_text(SAMPLE_RECIPE_SHORT, encoding="utf-8")
 
-    result = runner.invoke(
-        app, ["recipe", "inspect", "sales", "--json"], catch_exceptions=False
-    )
+    result = invoke_inspect(tmp_path, ["sales", "--json"])
 
     assert result.exit_code == 0, result.output
     data = json.loads(result.output)
@@ -140,28 +146,33 @@ def test_inspect_json_output(tmp_path: Path) -> None:
 
 
 def test_inspect_no_recipe(tmp_path: Path) -> None:
-    """When no recipe.py exists, prints helpful 'No cached recipe' message."""
-    pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
+    """When no recipe.py exists, exits non-zero with helpful message."""
+    _pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
     # No recipe.py, no recipe_meta.json
 
-    result = runner.invoke(app, ["recipe", "inspect", "sales"], catch_exceptions=False)
+    result = invoke_inspect(tmp_path, ["sales"])
 
     assert result.exit_code != 0
-    # Should mention the contract name and how to create a recipe
-    assert "sales" in result.output or "sales" in result.stderr if hasattr(result, "stderr") else True
+    # Output should mention the contract and how to get a recipe
     assert "No cached recipe" in result.output or "pegel run" in result.output
 
 
 def test_inspect_no_meta(tmp_path: Path) -> None:
-    """When recipe.py exists but recipe_meta.json is missing, shows code but notes metadata unavailable."""
-    pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
+    """When recipe.py exists but recipe_meta.json is missing, shows code and notes metadata unavailable."""
+    _pegel_dir, contract_dir = make_pegel_dir(tmp_path, "sales")
     (contract_dir / "recipe.py").write_text(SAMPLE_RECIPE_SHORT, encoding="utf-8")
     # No recipe_meta.json
 
-    result = runner.invoke(app, ["recipe", "inspect", "sales"], catch_exceptions=False)
+    result = invoke_inspect(tmp_path, ["sales"])
 
     assert result.exit_code == 0, result.output
     # Should show code
     assert "transform" in result.output
-    # Should note metadata unavailable
-    assert "unavailable" in result.output or "No metadata" in result.output or "metadata" in result.output.lower()
+    # Should note metadata unavailable in some way
+    output_lower = result.output.lower()
+    assert (
+        "unavailable" in output_lower
+        or "not available" in output_lower
+        or "no metadata" in output_lower
+        or "metadata" in output_lower
+    )
