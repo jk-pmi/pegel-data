@@ -82,7 +82,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4
+Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
@@ -93,11 +93,18 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 ### Phase 5: Make this SaaS-able (but still runnable as open source)
 
-**Goal:** [To be planned]
-**Requirements**: TBD
+**Goal**: Restructure pegel into a uv workspace monorepo (pegel-core library + pegel-cli wrapper) with a StorageBackend Protocol abstraction so the core pipeline can run both as a local CLI tool and as a hosted service behind an API; zero behavior change for existing CLI users
+**Requirements**: (architectural — no new v1 requirement IDs; enables future SaaS phases)
 **Depends on:** Phase 4
-**Plans:** 3/3 plans complete
-
-Plans:
-- [ ] TBD (run /gsd:plan-phase 5 to break down)
+**Success Criteria** (what must be TRUE):
+  1. `pegel-core` is independently installable and importable; the pipeline runs without any CLI dependency
+  2. `StorageBackend` Protocol defines the I/O boundary; `LocalBackend` implements it for the local filesystem
+  3. `pegel-cli` is a thin wrapper that constructs `LocalBackend` and calls the core pipeline
+  4. All existing tests pass with zero regression after the restructuring
+  5. Parameterized tests prove pipeline behavior is identical across `LocalBackend` and `MockBackend`
+  6. `pegel run`, `pegel validate`, `pegel status`, and all other CLI commands work exactly as before
+**Plans**: 3 plans
+  - [ ] 05-01-PLAN.md — StorageBackend Protocol + LocalBackend + uv workspace monorepo restructuring (TDD)
+  - [ ] 05-02-PLAN.md — Wire backend into pipeline runner + update CLI commands to use LocalBackend
+  - [ ] 05-03-PLAN.md — Parameterized dual-backend tests + hardening + full suite verification
   
