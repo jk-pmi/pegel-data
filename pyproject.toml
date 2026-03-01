@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
+    "anthropic>=0.40",
     "duckdb>=1.4.4",
     "openpyxl>=3.1",
     "pyarrow>=23.0.1",
