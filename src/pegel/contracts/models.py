@@ -48,6 +48,18 @@ class ColumnContract(BaseModel):
     regex: Optional[str] = None
     # Advanced validation sub-object (Phase 4 concerns, optional now)
     validation: Optional[ConstraintSpec] = None
+    # Fingerprint mode for drift detection (Phase 4)
+    fingerprint: str = "warn"  # strict | warn | off
+
+    @field_validator("fingerprint")
+    @classmethod
+    def fingerprint_is_valid(cls, v: str) -> str:
+        valid = {"strict", "warn", "off"}
+        if v not in valid:
+            raise ValueError(
+                f"fingerprint must be one of {sorted(valid)!r}, got '{v}'"
+            )
+        return v
 
     @field_validator("name")
     @classmethod
