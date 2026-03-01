@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v0.1
 milestone_name: milestone
 current_phase: 05-make-this-saas-able-but-still-runnable-as-open-source
-current_plan: 05-02 (completed)
+current_plan: 05-03 (completed)
 status: executing
-last_updated: "2026-03-01T20:30:37.783Z"
+last_updated: "2026-03-01T20:36:28Z"
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 16
-  completed_plans: 15
+  completed_plans: 16
 ---
 
 # Session State
@@ -23,8 +23,8 @@ See: .planning/PROJECT.md
 
 **Milestone:** v0.1 milestone
 **Current phase:** 05-make-this-saas-able-but-still-runnable-as-open-source
-**Current plan:** 05-02 (completed)
-**Status:** In progress
+**Current plan:** 05-03 (completed)
+**Status:** Complete
 
 ## Decisions
 
@@ -44,6 +44,8 @@ See: .planning/PROJECT.md
 - Implicit namespace packages work with hatchling without __init__.py at top-level pegel/ prefix (05-01)
 - [Phase 05]: ctx.backend=None backward compatibility: all backend-path code paths preserved alongside direct-import fallbacks so existing tests need no modification
 - [Phase 05]: LocalBackend injection pattern: CLI constructs LocalBackend and passes to RunContext.backend; runner delegates all I/O through ctx.backend (05-02)
+- [Phase 05]: MockBackend delegates fingerprint/recipe I/O to real pegel.pipeline.* functions with in-memory DuckDB — identical behavior to LocalBackend (05-03)
+- [Phase 05]: Dual-backend pytest fixture uses tmp_path_factory (not tmp_path) to avoid scope conflicts across parameterized runs (05-03)
 
 ## Session Log
 
@@ -53,3 +55,4 @@ See: .planning/PROJECT.md
 - 2026-03-01: Executed 04-03-PLAN.md — pegel recipe inspect + pegel status CLI commands
 - 2026-03-01: Executed 05-01-PLAN.md — uv workspace monorepo + StorageBackend Protocol + LocalBackend
 - 2026-03-01: Executed 05-02-PLAN.md — wire LocalBackend into runner.py and all CLI commands
+- 2026-03-01: Executed 05-03-PLAN.md — MockBackend + dual-backend tests + full suite green (320 passed)
