@@ -49,6 +49,7 @@ Progress: [████████░░] 67% (8/12 plans estimated across all 
 
 *Updated after each plan completion*
 | Phase 02-pipeline P04 | 4 | 3 tasks | 5 files |
+| Phase 03-ai-sandbox P01 | 4 min | 2 tasks | 4 files |
 | Phase 03-ai-sandbox P02 | 4 | 2 tasks | 4 files |
 
 ## Accumulated Context
@@ -86,6 +87,10 @@ Recent decisions affecting current work:
 - [02-03]: Run log written outside load transaction scope — survives ROLLBACK as required
 - [Phase 02-pipeline]: run_pipeline uses try/finally to guarantee staging table cleanup and run log write
 - [Phase 02-pipeline]: CLI commands use lazy imports inside impl functions to avoid circular imports
+- [03-01]: run_in_sandbox returns pyarrow.Table (not string table name) — Arrow-native data transfer between sandbox and pipeline
+- [03-01]: SQL path validator requires path separator to classify string as file path — prevents regex metacharacters like [.] from triggering false PermissionError
+- [03-01]: Memory limit applied inside sandbox thread via resource.setrlimit — best-effort on macOS (RLIMIT_RSS not enforced)
+- [03-01]: ImportError/PermissionError/MemoryError propagate unchanged; all other recipe errors wrapped in RuntimeError
 - [Phase 03-ai-sandbox]: Empty strings treated as nulls in stats computation (null_rate counts empty strings as missing)
 - [Phase 03-ai-sandbox]: Column mapping stored as JSON comment in recipe code (# column_mapping: {...}) for debuggability
 

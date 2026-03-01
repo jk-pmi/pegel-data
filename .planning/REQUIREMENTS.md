@@ -37,10 +37,10 @@
 
 ### Sandbox Execution
 
-- [ ] **SBOX-01**: Recipes execute in an isolated in-memory DuckDB instance destroyed after each run
-- [ ] **SBOX-02**: Recipe execution is limited to allowlisted Python imports (duckdb, re, datetime, math, decimal)
-- [ ] **SBOX-03**: Recipe execution has configurable time limit (default 60s) and memory limit (default 2GB)
-- [ ] **SBOX-04**: Recipe can only read the source file (read-only); no other filesystem access
+- [x] **SBOX-01**: Recipes execute in an isolated in-memory DuckDB instance destroyed after each run
+- [x] **SBOX-02**: Recipe execution is limited to allowlisted Python imports (duckdb, re, datetime, math, decimal)
+- [x] **SBOX-03**: Recipe execution has configurable time limit (default 60s) and memory limit (default 2GB)
+- [x] **SBOX-04**: Recipe can only read the source file (read-only); no other filesystem access
 
 ### Validation
 
@@ -138,10 +138,10 @@
 | RCPE-05 | Phase 2 | Complete |
 | RCPE-06 | Phase 3 | Pending |
 | RCPE-07 | Phase 3 | Complete |
-| SBOX-01 | Phase 3 | Pending |
-| SBOX-02 | Phase 3 | Pending |
-| SBOX-03 | Phase 3 | Pending |
-| SBOX-04 | Phase 3 | Pending |
+| SBOX-01 | Phase 3 | Complete |
+| SBOX-02 | Phase 3 | Complete |
+| SBOX-03 | Phase 3 | Complete |
+| SBOX-04 | Phase 3 | Complete |
 | VALD-01 | Phase 2 | Complete |
 | VALD-02 | Phase 2 | Complete |
 | VALD-03 | Phase 2 | Complete |
