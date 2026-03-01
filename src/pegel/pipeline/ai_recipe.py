@@ -139,6 +139,9 @@ def _build_user_message(
     contract: "Contract",
     headers: list[str],
     stats: list[dict],
+    *,
+    error_message: str | None = None,
+    previous_code: str | None = None,
 ) -> str:
     """Build the user message with source stats and contract definitions.
 
@@ -152,6 +155,10 @@ def _build_user_message(
         Column names as read from source file.
     stats:
         List of column stat dicts from compute_column_stats().
+    error_message:
+        Error from previous recipe attempt (for retry prompting).
+    previous_code:
+        Previous recipe code that failed (for retry prompting).
 
     Returns
     -------
@@ -211,6 +218,23 @@ def _build_user_message(
             lines.append(f"  - Regex: {col.regex}")
         if col.unique:
             lines.append(f"  - Unique: true")
+        lines.append("")
+
+    # Retry context — include previous failure information if available
+    if error_message and previous_code:
+        lines.append("## Previous Attempt Failed")
+        lines.append("")
+        lines.append("The previous recipe failed with the following error:")
+        lines.append("```")
+        lines.append(error_message)
+        lines.append("```")
+        lines.append("")
+        lines.append("Previous recipe code that failed:")
+        lines.append("```python")
+        lines.append(previous_code)
+        lines.append("```")
+        lines.append("")
+        lines.append("Please fix the issues described above and generate a corrected recipe.")
         lines.append("")
 
     lines.append("## Task")
@@ -295,6 +319,8 @@ def generate_ai_recipe(
     stats: list[dict],
     *,
     model: str = _DEFAULT_MODEL,
+    error_message: str | None = None,
+    previous_code: str | None = None,
 ) -> tuple[str, dict]:
     """Generate a Python extraction recipe using the Claude API.
 
@@ -314,6 +340,13 @@ def generate_ai_recipe(
         Per-column statistics from compute_column_stats().
     model:
         Claude model identifier. Default: claude-sonnet-4-5-20250929.
+    error_message:
+        Error from a previous recipe attempt. When provided along with
+        *previous_code*, the prompt includes the failure context so Claude
+        can fix the issue in the retry.
+    previous_code:
+        Source code of the previous recipe that failed. Included in the
+        retry prompt together with *error_message*.
 
     Returns
     -------
@@ -338,7 +371,14 @@ def generate_ai_recipe(
         )
 
     system_prompt = _build_system_prompt()
-    user_message = _build_user_message(source_path, contract, headers, stats)
+    user_message = _build_user_message(
+        source_path,
+        contract,
+        headers,
+        stats,
+        error_message=error_message,
+        previous_code=previous_code,
+    )
 
     client = Anthropic()
     response = client.messages.create(
