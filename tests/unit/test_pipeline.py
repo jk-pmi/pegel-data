@@ -12,14 +12,23 @@ Coverage:
     - Cache hit on second run: recipe_source="cached"
     - German locale coercion: 1.000,50 -> 1000.5, 15.03.2024 -> date
     - Staging table cleaned up after run (success and failure)
+    - AI recipe generation on cache miss with API key
+    - Stub fallback when API key not set
+    - Retry on sandbox execution failure
+    - Retry on validation failure
+    - Max retries exhausted saves failed recipe and raises
 """
 
 from __future__ import annotations
 
 import datetime
+import json
+import os
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 import duckdb
+import pyarrow
 import pytest
 import yaml
 
@@ -271,4 +280,369 @@ class TestStagingTableCleanup:
         run_pipeline(ctx, sample_contract, csv_path)
 
         assert not staging_table_exists(db)
+        db.close()
+
+
+# ---------------------------------------------------------------------------
+# Stub AI recipe code used in mocks
+# ---------------------------------------------------------------------------
+
+_STUB_AI_RECIPE_CODE = """\
+# column_mapping: {"region": "region", "revenue_eur": "revenue_eur", "report_date": "report_date", "sales_rep": "sales_rep"}
+
+def preflight(source_path, db):
+    rows = db.execute(
+        "SELECT * FROM read_csv(" + repr(source_path) + ", all_varchar=true, auto_detect=true) LIMIT 0"
+    ).description
+    headers = [row[0] for row in rows]
+    return {"ok": True, "headers": headers}
+
+
+def extract(source_path, db, contract):
+    sql = (
+        "CREATE OR REPLACE TABLE _pegel_staging AS SELECT "
+        'TRY_CAST(regexp_replace(regexp_replace(\\"revenue_eur\\", \'[.]\', \'\', \'g\'), \',\', \'.\') AS DOUBLE) AS revenue_eur, '
+        '"region" AS region, '
+        'try_strptime("report_date", \'%d.%m.%Y\')::DATE AS report_date, '
+        '"sales_rep" AS sales_rep '
+        "FROM read_csv(" + repr(source_path) + ", all_varchar=true, auto_detect=true)"
+    )
+    db.execute(sql)
+    return "_pegel_staging"
+"""
+
+_AI_COLUMN_MAPPING = {
+    "region": "region",
+    "revenue_eur": "revenue_eur",
+    "report_date": "report_date",
+    "sales_rep": "sales_rep",
+}
+
+
+class TestAIRecipeGeneration:
+    """Tests for AI recipe generation on cache miss."""
+
+    def test_cache_miss_with_api_key_calls_ai_generation(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """On cache miss with ANTHROPIC_API_KEY set, generate_ai_recipe is called."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            # sandbox returns a valid pyarrow table
+            arrow_table = pyarrow.table({
+                "region": pyarrow.array(["Nord", "Süd"]),
+                "revenue_eur": pyarrow.array([1234.5, 2000.0]),
+                "report_date": pyarrow.array(
+                    [datetime.date(2024, 3, 15), datetime.date(2024, 4, 1)]
+                ),
+                "sales_rep": pyarrow.array(["Müller", "Schmidt"]),
+            })
+            mock_sandbox.return_value = arrow_table
+
+            result = run_pipeline(ctx, sample_contract, sample_csv)
+
+        assert result == 0
+        mock_ai.assert_called_once()
+        db.close()
+
+    def test_cache_miss_with_api_key_records_ai_recipe_source(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """recipe_source logged as 'ai' for fresh AI generation."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord"]),
+            "revenue_eur": pyarrow.array([1234.5]),
+            "report_date": pyarrow.array([datetime.date(2024, 3, 15)]),
+            "sales_rep": pyarrow.array(["Müller"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.return_value = arrow_table
+
+            run_pipeline(ctx, sample_contract, sample_csv)
+
+        rows = db.execute("SELECT recipe_source FROM pegel_runs").fetchall()
+        assert rows[0][0] == "ai"
+        db.close()
+
+    def test_cache_miss_with_api_key_saves_column_mapping_in_meta(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """recipe_meta.json includes column_mapping when AI-generated."""
+        from pegel.config import get_contracts_dir
+
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord"]),
+            "revenue_eur": pyarrow.array([1234.5]),
+            "report_date": pyarrow.array([datetime.date(2024, 3, 15)]),
+            "sales_rep": pyarrow.array(["Müller"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.return_value = arrow_table
+
+            run_pipeline(ctx, sample_contract, sample_csv)
+
+        contracts_dir = get_contracts_dir(tmp_pegel_dir)
+        meta_path = contracts_dir / "monthly_sales_report" / "recipe_meta.json"
+        meta = json.loads(meta_path.read_text())
+        assert "column_mapping" in meta
+        assert meta["column_mapping"] == _AI_COLUMN_MAPPING
+        db.close()
+
+    def test_cache_miss_without_api_key_uses_stub(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """When ANTHROPIC_API_KEY is not set, falls back to stub recipe."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        env_without_key = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
+
+        with (
+            patch.dict(os.environ, env_without_key, clear=True),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+        ):
+            result = run_pipeline(ctx, sample_contract, sample_csv)
+
+        assert result == 0
+        mock_ai.assert_not_called()
+
+        rows = db.execute("SELECT recipe_source FROM pegel_runs").fetchall()
+        assert rows[0][0] == "stub"
+        db.close()
+
+
+class TestRetryOnSandboxFailure:
+    """Tests for retry logic when sandbox execution raises an exception."""
+
+    def test_sandbox_failure_triggers_retry_with_api_key(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """Sandbox RuntimeError on first attempt triggers AI retry."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord"]),
+            "revenue_eur": pyarrow.array([1234.5]),
+            "report_date": pyarrow.array([datetime.date(2024, 3, 15)]),
+            "sales_rep": pyarrow.array(["Müller"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            # First call fails, second succeeds
+            mock_sandbox.side_effect = [
+                RuntimeError("Column 'revenue' not found"),
+                arrow_table,
+            ]
+
+            result = run_pipeline(ctx, sample_contract, sample_csv)
+
+        assert result == 0
+        assert mock_ai.call_count == 2  # initial + one retry
+        db.close()
+
+    def test_retry_passes_error_message_to_ai(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """On retry, error message from previous failure is passed to generate_ai_recipe."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord"]),
+            "revenue_eur": pyarrow.array([1234.5]),
+            "report_date": pyarrow.array([datetime.date(2024, 3, 15)]),
+            "sales_rep": pyarrow.array(["Müller"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.side_effect = [
+                RuntimeError("Column 'revenue' not found"),
+                arrow_table,
+            ]
+
+            run_pipeline(ctx, sample_contract, sample_csv)
+
+        # Second call to generate_ai_recipe should have error_message and previous_code
+        retry_call = mock_ai.call_args_list[1]
+        kwargs = retry_call.kwargs
+        assert "error_message" in kwargs
+        assert "Column 'revenue' not found" in kwargs["error_message"]
+        assert "previous_code" in kwargs
+        db.close()
+
+    def test_retry_records_ai_retry_1_recipe_source(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """recipe_source on first retry is 'ai-retry-1'."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord"]),
+            "revenue_eur": pyarrow.array([1234.5]),
+            "report_date": pyarrow.array([datetime.date(2024, 3, 15)]),
+            "sales_rep": pyarrow.array(["Müller"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.side_effect = [
+                RuntimeError("Bad column"),
+                arrow_table,
+            ]
+
+            run_pipeline(ctx, sample_contract, sample_csv)
+
+        rows = db.execute("SELECT recipe_source FROM pegel_runs").fetchall()
+        assert rows[0][0] == "ai-retry-1"
+        db.close()
+
+    def test_max_retries_exhausted_saves_failed_recipe_and_raises(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """After 3 failed attempts, failed recipe is saved and RuntimeError raised."""
+        from pegel.config import get_contracts_dir
+
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.side_effect = RuntimeError("Always fails")
+
+            with pytest.raises(RuntimeError, match="All 3 recipe generation attempts failed"):
+                run_pipeline(ctx, sample_contract, sample_csv)
+
+        # Failed recipe should be saved for inspection
+        contracts_dir = get_contracts_dir(tmp_pegel_dir)
+        failed_recipe = contracts_dir / "monthly_sales_report" / "recipe_failed.py"
+        assert failed_recipe.exists()
+        db.close()
+
+
+class TestRetryOnValidationFailure:
+    """Tests for retry when sandbox succeeds but contract validation fails."""
+
+    def test_validation_failure_triggers_retry(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """When sandbox succeeds but validation fails, retry is triggered."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        # First arrow table has NULL in required 'region' column -> validation fails
+        bad_arrow_table = pyarrow.table({
+            "region": pyarrow.array([None, None], type=pyarrow.string()),
+            "revenue_eur": pyarrow.array([1234.5, 2000.0]),
+            "report_date": pyarrow.array(
+                [datetime.date(2024, 3, 15), datetime.date(2024, 4, 1)]
+            ),
+            "sales_rep": pyarrow.array(["Müller", "Schmidt"]),
+        })
+        good_arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord", "Süd"]),
+            "revenue_eur": pyarrow.array([1234.5, 2000.0]),
+            "report_date": pyarrow.array(
+                [datetime.date(2024, 3, 15), datetime.date(2024, 4, 1)]
+            ),
+            "sales_rep": pyarrow.array(["Müller", "Schmidt"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.side_effect = [bad_arrow_table, good_arrow_table]
+
+            result = run_pipeline(ctx, sample_contract, sample_csv)
+
+        assert result == 0
+        assert mock_ai.call_count == 2  # initial + one retry
+        db.close()
+
+    def test_validation_failure_passes_validation_error_to_ai(
+        self, tmp_pegel_dir, sample_csv, sample_contract
+    ):
+        """Retry after validation failure passes validation error summary to AI."""
+        db = duckdb.connect(":memory:")
+        ctx = make_ctx(tmp_pegel_dir, db, "monthly_sales_report")
+
+        bad_arrow_table = pyarrow.table({
+            "region": pyarrow.array([None, None], type=pyarrow.string()),
+            "revenue_eur": pyarrow.array([1234.5, 2000.0]),
+            "report_date": pyarrow.array(
+                [datetime.date(2024, 3, 15), datetime.date(2024, 4, 1)]
+            ),
+            "sales_rep": pyarrow.array(["Müller", "Schmidt"]),
+        })
+        good_arrow_table = pyarrow.table({
+            "region": pyarrow.array(["Nord", "Süd"]),
+            "revenue_eur": pyarrow.array([1234.5, 2000.0]),
+            "report_date": pyarrow.array(
+                [datetime.date(2024, 3, 15), datetime.date(2024, 4, 1)]
+            ),
+            "sales_rep": pyarrow.array(["Müller", "Schmidt"]),
+        })
+
+        with (
+            patch.dict(os.environ, {"ANTHROPIC_API_KEY": "test-key"}),
+            patch("pegel.pipeline.runner.generate_ai_recipe") as mock_ai,
+            patch("pegel.pipeline.runner.run_in_sandbox") as mock_sandbox,
+        ):
+            mock_ai.return_value = (_STUB_AI_RECIPE_CODE, _AI_COLUMN_MAPPING)
+            mock_sandbox.side_effect = [bad_arrow_table, good_arrow_table]
+
+            run_pipeline(ctx, sample_contract, sample_csv)
+
+        retry_call = mock_ai.call_args_list[1]
+        kwargs = retry_call.kwargs
+        assert "error_message" in kwargs
+        # Should mention validation failure with column info
+        assert "region" in kwargs["error_message"].lower() or "validation" in kwargs["error_message"].lower()
         db.close()
