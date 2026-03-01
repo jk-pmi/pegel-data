@@ -55,6 +55,10 @@ Progress: [█████████░] 75% (9/12 plans estimated across all 
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 5 added: Make this SaaS-able (but still runnable as open source)
+
 ### Decisions
 
 Decisions are logged in PROJECT.md Key Decisions table.
