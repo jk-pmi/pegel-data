@@ -28,6 +28,9 @@ class RunContext:
         source_path: Path to the source Excel/CSV file being ingested.
         warnings: Accumulated human-readable warnings generated during the run.
             Callers append to this list; the CLI displays them at completion.
+        backend: Optional StorageBackend instance for I/O delegation. Typed as
+            Optional[object] to avoid importing StorageBackend (prevents circular
+            import). At runtime this should be an instance of StorageBackend.
     """
 
     pegel_dir: Path
@@ -35,3 +38,4 @@ class RunContext:
     contract_name: Optional[str] = None
     source_path: Optional[Path] = None
     warnings: list[str] = field(default_factory=list)
+    backend: Optional[object] = None
