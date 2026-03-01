@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime
 import json
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import duckdb
 import pytest
@@ -162,14 +162,25 @@ def make_db_with_fingerprints(
 
 
 def invoke_status(tmp_path: Path, args: list[str], db: duckdb.DuckDBPyConnection | None = None) -> object:
-    """Invoke `pegel status [args]` with pegel_dir and DB patched."""
+    """Invoke `pegel status [args]` with pegel_dir and DB patched.
+
+    Patches find_pegel_dir and LocalBackend so no real filesystem/DB access occurs.
+    The provided db connection is injected via the mocked LocalBackend.
+    """
     pegel_dir = tmp_path / ".pegel"
     if db is None:
         db = duckdb.connect(":memory:")
 
+    # Build a mock LocalBackend context manager that returns the pre-built db.
+    mock_backend = MagicMock()
+    mock_backend.get_db_connection.return_value = db
+    mock_backend.__enter__ = MagicMock(return_value=mock_backend)
+    mock_backend.__exit__ = MagicMock(return_value=False)
+    mock_local_backend_cls = MagicMock(return_value=mock_backend)
+
     with (
         patch("pegel.cli.cmd_status.find_pegel_dir", return_value=pegel_dir),
-        patch("pegel.cli.cmd_status.duckdb.connect", return_value=db),
+        patch("pegel.backend.LocalBackend", mock_local_backend_cls),
     ):
         return runner.invoke(app, ["status"] + args)
 

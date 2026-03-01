@@ -15,13 +15,12 @@ import json
 from pathlib import Path
 from typing import Optional
 
-import duckdb
 import typer
 from rich import print as rprint
 from rich.panel import Panel
 from rich.table import Table
 
-from pegel.config import find_pegel_dir, get_contracts_dir, get_db_path
+from pegel.config import find_pegel_dir, get_contracts_dir
 
 
 # ---------------------------------------------------------------------------
@@ -46,14 +45,17 @@ def status(
 
 def _status_impl(contract_name: Optional[str], json_output: bool) -> None:
     """Core status logic wrapped by run_with_error_handling."""
+    from pegel.backend import LocalBackend
+
     pegel_dir = find_pegel_dir()
     contracts_dir = get_contracts_dir(pegel_dir)
-    db_path = get_db_path(pegel_dir)
 
-    if contract_name is None:
-        _status_all(pegel_dir, contracts_dir, db_path, json_output)
-    else:
-        _status_single(pegel_dir, contracts_dir, db_path, contract_name, json_output)
+    with LocalBackend(pegel_dir) as backend:
+        db = backend.get_db_connection()
+        if contract_name is None:
+            _status_all(pegel_dir, contracts_dir, db, json_output)
+        else:
+            _status_single(pegel_dir, contracts_dir, db, contract_name, json_output)
 
 
 # ---------------------------------------------------------------------------
@@ -64,7 +66,7 @@ def _status_impl(contract_name: Optional[str], json_output: bool) -> None:
 def _status_all(
     pegel_dir: Path,
     contracts_dir: Path,
-    db_path: Path,
+    db,
     json_output: bool,
 ) -> None:
     """Display a summary table of all contracts."""
@@ -78,8 +80,6 @@ def _status_all(
     if not contract_dirs:
         typer.echo("No contracts defined yet.", err=True)
         raise typer.Exit(code=EXIT_CONFIG)
-
-    db = duckdb.connect(str(db_path))
 
     rows: list[dict] = []
     for contract_dir in sorted(contract_dirs):
@@ -123,7 +123,7 @@ def _status_all(
 def _status_single(
     pegel_dir: Path,
     contracts_dir: Path,
-    db_path: Path,
+    db,
     contract_name: str,
     json_output: bool,
 ) -> None:
@@ -143,9 +143,6 @@ def _status_single(
     version = _read_contract_version(contract_dir)
     description = _read_contract_description(contract_dir)
     recipe_state = _get_recipe_state(contract_dir)
-
-    # Open DB
-    db = duckdb.connect(str(db_path))
 
     # Get last 5 runs
     runs = _get_runs(db, contract_name)
@@ -279,7 +276,7 @@ def _get_recipe_state(contract_dir: Path) -> str:
     return "cached"
 
 
-def _get_last_run_status(db: duckdb.DuckDBPyConnection, contract_name: str) -> Optional[str]:
+def _get_last_run_status(db, contract_name: str) -> Optional[str]:
     """Get the status of the most recent run for a contract."""
     try:
         row = db.execute(
@@ -291,7 +288,7 @@ def _get_last_run_status(db: duckdb.DuckDBPyConnection, contract_name: str) -> O
         return None
 
 
-def _get_runs(db: duckdb.DuckDBPyConnection, contract_name: str) -> list[dict]:
+def _get_runs(db, contract_name: str) -> list[dict]:
     """Get last 5 runs for a contract."""
     from pegel.pipeline.loader import ensure_run_log_table
 
@@ -323,7 +320,7 @@ def _get_runs(db: duckdb.DuckDBPyConnection, contract_name: str) -> list[dict]:
     ]
 
 
-def _get_baseline_age(db: duckdb.DuckDBPyConnection, contract_name: str) -> Optional[str]:
+def _get_baseline_age(db, contract_name: str) -> Optional[str]:
     """Get fingerprint baseline age as a human-readable string."""
     from pegel.pipeline.fingerprint import ensure_fingerprint_table
 

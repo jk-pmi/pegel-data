@@ -19,15 +19,16 @@ def reset(
 
 def _reset_impl(contract_name: str) -> None:
     """Core reset logic: delete all pegel_fingerprints rows for the given contract."""
+    from pegel.backend import LocalBackend
     from pegel.config import find_pegel_dir, get_contracts_dir, resolve_db_path
     from pegel.contracts.loader import load_contract
-    from pegel.db.connection import ConnectionManager
 
     pegel_dir = find_pegel_dir()
     contract_dir = get_contracts_dir(pegel_dir) / contract_name
     contract = load_contract(contract_dir / "contract.yaml")
 
-    with ConnectionManager(resolve_db_path(pegel_dir, contract)) as db:
+    with LocalBackend(pegel_dir, resolve_db_path(pegel_dir, contract)) as backend:
+        db = backend.get_db_connection()
         try:
             db.execute(
                 "DELETE FROM pegel_fingerprints WHERE contract_name = ?",

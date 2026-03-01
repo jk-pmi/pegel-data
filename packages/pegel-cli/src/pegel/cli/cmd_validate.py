@@ -19,9 +19,9 @@ def validate(
 
 def _validate_impl(contract_name: str, source_path: Path) -> None:
     """Core validate logic wrapped by run_with_error_handling."""
+    from pegel.backend import LocalBackend
     from pegel.config import find_pegel_dir, get_contracts_dir, resolve_db_path
     from pegel.contracts.loader import load_contract
-    from pegel.db.connection import ConnectionManager
     from pegel.pipeline.context import RunContext
     from pegel.pipeline.runner import validate_pipeline
 
@@ -29,12 +29,13 @@ def _validate_impl(contract_name: str, source_path: Path) -> None:
     contract_dir = get_contracts_dir(pegel_dir) / contract_name
     contract = load_contract(contract_dir / "contract.yaml")
 
-    with ConnectionManager(resolve_db_path(pegel_dir, contract)) as conn:
+    with LocalBackend(pegel_dir, resolve_db_path(pegel_dir, contract)) as backend:
         ctx = RunContext(
             pegel_dir=pegel_dir,
-            db_connection=conn,
+            db_connection=backend.get_db_connection(),
             contract_name=contract_name,
             source_path=source_path,
+            backend=backend,
         )
         exit_code = validate_pipeline(ctx, contract, source_path)
 
