@@ -74,7 +74,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. User runs `pegel recipe inspect <contract>` and sees the cached recipe code and its metadata (generated date, model, prompt version, source signature)
   4. User runs `pegel status <contract>` and sees contract version, recipe state, and the last N run history entries
   5. User can write validated data to MotherDuck by providing a MotherDuck connection string in place of a local DuckDB path
-**Plans**: TBD
+**Plans**: 3 plans
+  - [ ] 04-01-PLAN.md — Fingerprint engine core: DDL, compute, compare, store + contract model extensions (TDD)
+  - [ ] 04-02-PLAN.md — Pipeline integration: wire drift check into runner, MotherDuck in cmd_run, fingerprint reset CLI
+  - [ ] 04-03-PLAN.md — CLI inspection commands: `pegel recipe inspect` + `pegel status`
 
 ## Progress
 
@@ -86,7 +89,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 | 1. Foundation | 3/3 | Complete    | 2026-02-28 |
 | 2. Pipeline | 4/4 | Complete    | 2026-02-28 |
 | 3. AI & Sandbox | 3/3 | Complete    | 2026-03-01 |
-| 4. Fingerprinting & Observability | 0/TBD | Not started | - |
+| 4. Fingerprinting & Observability | 0/3 | Not started | - |
 
 ### Phase 5: Make this SaaS-able (but still runnable as open source)
 
@@ -97,3 +100,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4
 
 Plans:
 - [ ] TBD (run /gsd:plan-phase 5 to break down)
+  
