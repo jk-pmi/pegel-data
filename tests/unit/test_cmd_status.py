@@ -41,9 +41,11 @@ columns:
     type: date
 """
 
+# contract_hash computed from SAMPLE_CONTRACT_YAML (version=2, amount:float, date:date)
+# via: compute_contract_hash(Contract.model_validate(...)) => "7e210d01ea1a"
 SAMPLE_META = {
     "source_signature": "abc123def456",
-    "contract_hash": "hash789abc",
+    "contract_hash": "7e210d01ea1a",
     "contract_version": 2,
     "created_at": "2026-03-01T10:00:00+00:00",
     "recipe_source": "ai",
@@ -63,7 +65,7 @@ def make_pegel_dir(tmp_path: Path, contracts: list[dict]) -> Path:
         - meta (dict, optional)
     """
     pegel_dir = tmp_path / ".pegel"
-    pegel_dir.mkdir()
+    pegel_dir.mkdir(parents=True)
     (pegel_dir / "contracts").mkdir()
 
     for c in contracts:
